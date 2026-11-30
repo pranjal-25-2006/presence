@@ -1,0 +1,13 @@
+.data
+.data-e2e
+.next
+.next-e2e
+.next-build
+storage
+engine/out
+engine/work
+engine/.venv
+**/__pycache__
+.env*.local
+scripts/dev-account.json
+tsconfig.tsbuildinfo

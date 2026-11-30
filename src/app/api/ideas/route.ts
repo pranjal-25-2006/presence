@@ -1,0 +1,72 @@
+import { randomUUID } from "node:crypto";
+import { and, desc, eq, ne } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { aiEnabled, aiIdeas, aiMine } from "@/lib/ai";
+import { aiOffMessage } from "@/lib/create";
+import { ActionError, generateIdeas } from "@/lib/actions";
+import { IDEA_TYPES, isoWeek } from "@/lib/brain";
+import { userInsights } from "@/lib/insights";
+import { transcriptText } from "@/lib/jobs";
+import { apiUser, bad, loadBrain, unauthorized } from "@/lib/server";
+import { templateIdeas } from "@/lib/templates";
+
+export async function GET(req: Request) {
+  const me = await apiUser();
+  if (!me) return unauthorized();
+  const week = new URL(req.url).searchParams.get("week") || isoWeek();
+  const rows = await db.select().from(schema.idea)
+    .where(and(eq(schema.idea.userId, me.id), eq(schema.idea.week, week), ne(schema.idea.status, "dismissed")))
+    .orderBy(desc(schema.idea.createdAt));
+  return Response.json({ ideas: rows, week, ai: aiEnabled() });
+}
+
+type In = { title: string; hook: string; angle: string; pillar: string; type: string; format: string };
+
+async function save(userId: string, ideas: In[], source: string) {
+  const week = isoWeek();
+  const rows = ideas.map((x) => ({
+    id: randomUUID(), userId, week, source, title: x.title.slice(0, 200), hook: x.hook.slice(0, 400), angle: x.angle.slice(0, 1000),
+    pillar: x.pillar.slice(0, 120), type: x.type in IDEA_TYPES ? x.type : "lesson", format: x.format,
+  }));
+  if (rows.length) await db.insert(schema.idea).values(rows);
+  return rows;
+}
+
+// { action: "generate" } | { action: "mine", text?, projectId? } | { action: "add", title, hook?, pillar?, type?, format? }
+export async function POST(req: Request) {
+  const me = await apiUser();
+  if (!me) return unauthorized();
+  const body = await req.json().catch(() => ({}));
+  const { brain } = await loadBrain(me);
+  try {
+    if (body.action === "generate") {
+      const ins = aiEnabled() ? await userInsights(me.id) : null;
+      const extra = ins?.insights.length ? `What has worked for them (from their real results): ${ins.insights.map((i) => i.text).join(" ")} Lean into this: about a third of the ideas should follow it, and say so in the angle.` : "";
+      return Response.json(await generateIdeas(me, brain, String(body.focus || "").slice(0, 200), extra));
+    }
+    if (body.action === "mine") {
+      let text = String(body.text || "");
+      if (body.projectId) {
+        const p = await db.query.project.findFirst({ where: and(eq(schema.project.id, String(body.projectId)), eq(schema.project.userId, me.id)) });
+        if (!p) return bad("Video not found", 404);
+        text = transcriptText(p.id);
+      }
+      if (text.trim().length < 200) return bad("Paste a longer transcript (a few minutes of talking) to mine.");
+      if (!aiEnabled()) return bad("Connect AI to mine ideas from long content: add ANTHROPIC_API_KEY to .env.local and restart.", 503);
+      return Response.json({ ideas: await save(me.id, await aiMine(me.id, brain, text.slice(0, 120000)), "mined") });
+    }
+    if (body.action === "add") {
+      const title = String(body.title || "").trim();
+      if (!title) return bad("Give the idea a title.");
+      return Response.json({
+        ideas: await save(me.id, [{
+          title, hook: String(body.hook || title), angle: String(body.angle || ""), pillar: String(body.pillar || brain.pillars[0] || ""),
+          type: String(body.type || "lesson"), format: String(body.format || "linkedin"),
+        }], "manual"),
+      });
+    }
+    return bad("Unknown action");
+  } catch (e) {
+    return bad(aiOffMessage(e), e instanceof ActionError ? e.status : 502);
+  }
+}

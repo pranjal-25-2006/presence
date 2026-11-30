@@ -1,0 +1,9 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "presence", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3100 },
+    { "name": "fake-zernio", "runtimeExecutable": "node", "runtimeArgs": ["scripts/fake-zernio.mjs", "3199"], "port": 3199 },
+    { "name": "presence-e2e", "runtimeExecutable": "npx", "runtimeArgs": ["next", "dev", "-p", "3200"], "port": 3200,
+      "env": { "NEXT_DIST_DIR": ".next-e2e", "BETTER_AUTH_URL": "http://localhost:3200", "PRESENCE_DATA_DIR": ".data-e2e", "ZERNIO_API_KEY": "sk_fake", "ZERNIO_BASE_URL": "http://localhost:3199/api/v1", "ZERNIO_WEBHOOK_SECRET": "whsec_local_test" } }
+  ]
+}
