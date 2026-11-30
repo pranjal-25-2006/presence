@@ -78,6 +78,19 @@ The video editor now has an **Edit by text** panel under the video (talking vide
 - Fixed: Pip no longer adds a duplicate pillar or opinion (the test account had "remote teams" twice, which caused a React key error on Ideas). `PRESENCE_DATA_DIR` lets a second server run on its own copy of the database.
 - Tests: `e2e-publish.mjs` 25/25 against `fake-zernio.mjs` on a second server with a copied database (new: clip → video post → published to Instagram, YouTube, LinkedIn; the uploaded file is exactly clip 2; the caption is the draft). `e2e-pip.mjs` 27/27, `e2e-attach.mjs` 16/16. Tour clicked through in the browser (5/5 stops, stored as done). Production build clean. To rerun publishing: start `fake-zernio` and `presence-e2e` from `.claude/launch.json` (copy `.data` to `.data-e2e` first).
 
+### Weekly autopilot + live on Vercel and GitHub (added 2026-11-30)
+
+- **Weekly autopilot** (the "15 minutes a week" promise): a switch on This week. When it's on, Pip drafts the rest of the week straight away, and then again every Monday, from the Brand Brain. That's one post per posting day up to your cadence, spread across topics and mixing formats (LinkedIn, carousel, X, quote…). It pencils each one into the calendar. **Nothing posts until you approve**: "Approve all N" (or Pip: "approve the week") schedules them, and they post themselves when accounts are connected. Days that already have something stay untouched, and it never drafts the same week twice. If it hits a plan limit it stops early and says so. Drafts with a number or claim to check are called out before approving. Pip understands "draft my week", "turn on/off autopilot" and "approve the week". `src/lib/autopilot.ts`, `GET/POST /api/autopilot`, `AutopilotCard.tsx`, `data.autopilot` = ISO week. It runs from the background loop locally and from `/api/cron` on Vercel.
+- Fixed: invisible backspace characters in Pip's command matcher (a shell-escaping accident). This also fixes "a linkedIn post" in Pip's replies, and the mood-word match in `engine/autoplan.py`.
+- **GitHub**: private repo https://github.com/pranjal-25-2006/presence (branch `main`). Vercel is connected to it, so every push to `main` deploys.
+- **Vercel**: https://presence-opal-nine.vercel.app (project `presence`). Env: `BETTER_AUTH_SECRET`, `CRON_SECRET` (random), `BETTER_AUTH_URL` / `APP_URL` = that address.
+  - **Database**: set `DATABASE_URL` (Neon or any Postgres) and the app uses it through postgres-js, creating tables on start. Without it, Vercel runs PGlite in `/tmp`, which **resets**, and every app page shows a warning saying so. Connect Neon before real users sign up.
+  - **Files** (uploads, headshots, attachments) go to `/tmp` on Vercel and reset too. Next: Vercel Blob or R2.
+  - **Video editing** needs the Python/ffmpeg/Whisper worker, which can't run on Vercel. The Studio says so on the hosted site. Next: a small worker on a VPS or Railway, pointed at the same database and storage.
+  - **Carousel PNG/PDF export** needs a headless Chrome, which isn't on Vercel yet (`@sparticuz/chromium` is the fix). **PDF reading** needs pdftotext there too.
+  - **Cron**: `vercel.json` runs `/api/cron` daily at 03:00 UTC (08:30 IST), which publishes what's due and runs Monday's autopilot. The Hobby plan allows only daily crons, so scheduled posts go out at most once a day there. For on-time posting use Vercel Pro or any external cron calling `/api/cron` with `Authorization: Bearer $CRON_SECRET` every few minutes.
+- Tests: `e2e-autopilot.mjs` 15/15 (new account; empty Brain refused; 3 drafts on 3 different future days; not scheduled until approved; no double drafting; Pip approve / off / draft). Production build clean.
+
 Also done: privacy / terms / refunds drafts (need a lawyer), account export (JSON) and deletion, source videos auto-deleted after 30 days unless "keep" is ticked, banned-phrase + em-dash + unknown-number guardrails on every draft.
 
 ## Not done / needs you
@@ -90,7 +103,7 @@ Also done: privacy / terms / refunds drafts (need a lawyer), account export (JSO
 - **Google sign-in**: set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 - **Resend** for the weekly email: `RESEND_API_KEY`, `EMAIL_FROM`.
 - **Avatar provider** (HeyGen / Synthesia / D-ID): needs an account; then build the provider interface (step 11).
-- **Production**: Neon instead of PGlite, R2 instead of local storage, BullMQ workers instead of spawned processes, PostHog, Sentry.
+- **Production**: connect Neon (`DATABASE_URL`) on Vercel; R2 / Vercel Blob instead of /tmp storage; a video worker machine; headless Chrome for exports; PostHog, Sentry.
 - The engine's Python environment is borrowed from `../fable project/poc/.venv` via `ENGINE_PYTHON`; make a venv for `engine/` before shipping.
 - Teleprompter recorder needs a real-camera test on desktop Chrome and a phone.
 

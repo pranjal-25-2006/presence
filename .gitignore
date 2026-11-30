@@ -16,3 +16,6 @@ engine/out/
 engine/work/
 engine/.venv/
 .claude/settings.local.json
+
+.vercel
+.env*
