@@ -7,7 +7,7 @@ export default async function CalendarPage() {
   const { brain } = await loadBrain(me);
   return (
     <>
-      <PageHead kicker="Calendar" title={<>Plan the <span className="serif normal-case text-accent">week</span></>} />
+      <PageHead kicker="Calendar" title={<>Plan the <span className="serif normal-case text-accent">week</span></>} hint="Your posts by day. Drag a post to another day to move it." />
       <Calendar cadence={brain.cadence} />
     </>
   );

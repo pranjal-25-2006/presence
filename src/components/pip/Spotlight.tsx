@@ -15,7 +15,7 @@ export const TOUR: Step[] = [
   { href: "/ideas", target: "pip-dock", text: "On every other page I live down here (or press Ctrl+K). Ask me to do something, or how to do something, and I'll show you where." },
   { href: "/studio", target: "composer", text: "Videos start here. Drop in your footage or record with the teleprompter, say how you want it, and I edit it in every format." },
   { href: "/calendar", target: "autofill", text: "Approved posts wait here. I can spread them over your week and post them for you at the right time." },
-  { href: "/brain", target: "accounts", text: "Your Brand Brain: what I know about you, your voice and your brand kit. Connect your accounts here so I can post and track results." },
+  { href: "/brain", target: "accounts", text: "My brand: what I know about you, your voice and your brand kit. Connect your accounts here so I can post and track results." },
 ];
 const TOUR_KEY = "presence.tour.v1";
 

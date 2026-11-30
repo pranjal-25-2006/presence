@@ -28,7 +28,7 @@ export default function AutopilotCard() {
     try {
       const r = await api<{ note?: string; approved?: number; moved?: number; autoPost?: boolean }>("/api/autopilot", { method: "POST", body: { action, ids } });
       if (action === "approve") {
-        setMsg(`Approved ${r.approved}. ${r.autoPost ? "They'll post themselves on the day." : "They're on the calendar; connect accounts in Brand Brain to post automatically."}${r.moved ? ` ${r.moved} moved to tomorrow because the day had passed.` : ""}`);
+        setMsg(`Approved ${r.approved}. ${r.autoPost ? "They'll post themselves on the day." : "They're on the calendar; connect accounts in My brand to post automatically."}${r.moved ? ` ${r.moved} moved to tomorrow because the day had passed.` : ""}`);
       } else if (r.note) setMsg(r.note);
       await load();
       router.refresh();
@@ -46,7 +46,7 @@ export default function AutopilotCard() {
         <div className="min-w-0">
           <p className="tag mb-2 flex items-center gap-2"><Icon name="sparkle" className="h-4 w-4 text-accent" />Weekly autopilot</p>
           <h2 className="font-semibold">{on ? `Pip drafts your ${s.cadence} posts every Monday.` : "Let Pip draft your week every Monday."}</h2>
-          <p className="mt-1 text-sm text-muted">{on ? "You approve them in one tap. Nothing posts without your OK." : `It writes ${s.cadence} posts from your Brand Brain and pencils them into the calendar. Nothing posts until you approve.`}</p>
+          <p className="mt-1 text-sm text-muted">{on ? "You approve them in one tap. Nothing posts without your OK." : `It writes ${s.cadence} posts from your brand profile and pencils them into the calendar. Nothing posts until you approve.`}</p>
         </div>
         <button role="switch" aria-checked={on} aria-label="Weekly autopilot" disabled={!!busy} onClick={() => act(on ? "off" : "on")}
           className={`relative h-7 w-12 flex-none rounded-full border transition ${on ? "border-accent bg-accent" : "border-line bg-surface-2"}`}>

@@ -3,6 +3,7 @@
 // videos stay in the browser until you send (they become a new edit).
 import { Icon as Iconify } from "@iconify/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MAX_UPLOAD_BYTES, shrinkImage } from "@/lib/client";
 
 export type Att = { key: string; name: string; kind: "doc" | "image" | "video"; file: File; id?: string; state: "uploading" | "ready" | "error"; error?: string; preview?: string };
 
@@ -33,12 +34,13 @@ export function useAttach() {
       if (preview) urls.current.push(preview);
       setItems((x) => [...x, { key, name: file.name, kind, file, state: kind === "video" ? "ready" : "uploading", preview }]);
       if (kind === "video") continue;
-      if (file.size > 20 * 1024 * 1024) { setItems((x) => x.map((a) => (a.key === key ? { ...a, state: "error", error: "Over 20 MB" } : a))); continue; }
       void (async () => {
         try {
-          const r = await fetch(`/api/attachments?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file });
-          const j = await r.json();
-          if (!r.ok) throw new Error(j.error || "Upload failed");
+          const body = kind === "image" ? await shrinkImage(file) : file;
+          if (body.size > MAX_UPLOAD_BYTES) throw new Error("Over 4 MB");
+          const r = await fetch(`/api/attachments?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": file.type || "application/octet-stream" }, body });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || (r.status === 413 ? "Over 4 MB" : "Upload failed"));
           setItems((x) => x.map((a) => (a.key === key ? { ...a, id: j.id, state: "ready" } : a)));
         } catch (e) {
           setItems((x) => x.map((a) => (a.key === key ? { ...a, state: "error", error: (e as Error).message } : a)));

@@ -13,7 +13,7 @@ export default async function Ideas({ searchParams }: { searchParams: Promise<{ 
   const { first } = await searchParams;
   return (
     <>
-      <PageHead kicker="Idea engine" title={<>This week&apos;s <span className="serif normal-case text-accent">ideas</span></>} />
+      <PageHead kicker="Ideas" title={<>This week&apos;s <span className="serif normal-case text-accent">ideas</span></>} hint="Things you could post about this week. Tap one to turn it into a post." />
       <IdeasBoard pillars={brain.pillars} ai={aiEnabled()} first={first === "1"} videos={videos} />
     </>
   );

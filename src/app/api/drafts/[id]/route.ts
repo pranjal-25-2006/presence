@@ -31,7 +31,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     set.body = b.body.slice(0, 20000);
     const { brain } = await loadBrain(me);
     const keep = (data.flags ?? []).filter((f) => f.startsWith("Confirm:"));
-    data.flags = [...new Set([...keep, ...lintDraft(b.body, brain, sourceOf(d))])];
+    data.flags = [...new Set([...keep, ...lintDraft(b.body, brain, await sourceOf(d))])];
   }
   if (Array.isArray(b.slides)) {
     data.slides = (b.slides as Slide[]).slice(0, 12).map((x) => ({

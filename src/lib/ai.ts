@@ -15,7 +15,7 @@ const PRICE: Record<string, { in: number; out: number; cacheRead: number }> = {
 
 export const aiEnabled = () => !!process.env.ANTHROPIC_API_KEY;
 export class AiOff extends Error {
-  constructor() { super("Connect AI to enable this: add ANTHROPIC_API_KEY to .env.local and restart."); }
+  constructor() { super("This needs AI writing, which isn't switched on for this site yet."); }
 }
 
 let client: Anthropic | null = null;

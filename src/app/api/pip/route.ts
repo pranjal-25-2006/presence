@@ -3,6 +3,8 @@ import { runPip } from "@/lib/pip";
 import { apiUser, bad, loadBrain, unauthorized } from "@/lib/server";
 
 // The assistant behind every prompt box: { message, attachments?: id[], context: { path, draftId?, projectId?, clip? } }
+export const maxDuration = 300;
+
 export async function POST(req: Request) {
   const me = await apiUser();
   if (!me) return unauthorized();
@@ -16,5 +18,5 @@ export async function POST(req: Request) {
     projectId: typeof c.projectId === "string" ? c.projectId : undefined,
     clip: Number(c.clip) || undefined,
   };
-  return Response.json(await runPip(me, brain, plan, b.message, ctx, undefined, loadAttachments(me.id, b.attachments)));
+  return Response.json(await runPip(me, brain, plan, b.message, ctx, undefined, await loadAttachments(me.id, b.attachments)));
 }

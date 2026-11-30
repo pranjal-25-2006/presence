@@ -39,3 +39,26 @@ export const POST_TIMES: Record<string, { days: number[]; hour: number; why: str
   quote: { days: [1, 5], hour: 18, why: "Early evening" },
   script: { days: [3, 6], hour: 18, why: "Evenings for short video" },
 };
+
+/** Phone photos are often 5–12 MB: shrink a raster image to at most `max` px on its longest side
+ *  (JPEG, or PNG when it has transparency) so it fits the 4 MB upload limit. SVGs and small files pass through. */
+export async function shrinkImage(file: File, max = 1600): Promise<File> {
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size < 900 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    c.getContext("2d")!.drawImage(bmp, 0, 0, w, h);
+    const png = file.type === "image/png";
+    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, png ? "image/png" : "image/jpeg", 0.88));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, png ? ".png" : ".jpg"), { type: blob.type });
+  } catch {
+    return file;
+  }
+}
+
+/** The most one upload can be (the hosted server refuses bigger request bodies). */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;

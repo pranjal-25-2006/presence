@@ -16,19 +16,21 @@ function lum(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-export const FONT_LINK = `<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;800&display=swap" rel="stylesheet">`;
+// Fallbacks for arrows, ticks, emoji and Hindi: the hosted site's built-in Chrome has almost no fonts of its own.
+export const FALLBACK_FONTS = `'Noto Sans Devanagari','Noto Sans Math','Noto Sans Symbols 2','Noto Color Emoji'`;
+export const FONT_LINK = `<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;800&family=Noto+Sans+Devanagari:wght@400;700&family=Noto+Sans+Math&family=Noto+Sans+Symbols+2&family=Noto+Color+Emoji&display=swap" rel="stylesheet">`;
 
 function css(kit: Kit, w: number, h: number) {
   const dark = lum(kit.background) < 0.4;
   const fg = dark ? "#F4F4F6" : "#111114";
   const muted = dark ? "rgba(244,244,246,.62)" : "rgba(17,17,20,.6)";
   const accentFg = lum(kit.accent) > 0.45 ? "#0D0D10" : "#FFFFFF";
-  const head = kit.font === "serif" ? `'Instrument Serif', Georgia, serif` : kit.font === "sans" ? `'Inter Tight', Arial, sans-serif` : `'Anton', Impact, sans-serif`;
+  const head = kit.font === "serif" ? `'Instrument Serif', Georgia,${FALLBACK_FONTS},serif` : kit.font === "sans" ? `'Inter Tight', Arial,${FALLBACK_FONTS},sans-serif` : `'Anton', Impact,${FALLBACK_FONTS},sans-serif`;
   const headCase = kit.font === "condensed" ? "uppercase" : "none";
   const headWeight = kit.font === "sans" ? 800 : 400;
   return `*{box-sizing:border-box;margin:0;padding:0}
 html,body{background:${kit.background}}
-.s{width:${w}px;height:${h}px;position:relative;overflow:hidden;background:${kit.background};color:${fg};font-family:'Inter Tight',Arial,sans-serif;padding:96px 92px;display:flex;flex-direction:column;break-after:page;page-break-after:always}
+.s{width:${w}px;height:${h}px;position:relative;overflow:hidden;background:${kit.background};color:${fg};font-family:'Inter Tight',Arial,${FALLBACK_FONTS},sans-serif;padding:96px 92px;display:flex;flex-direction:column;break-after:page;page-break-after:always}
 .s:last-child{break-after:auto;page-break-after:auto}
 .s::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 50% at 85% 0%, ${kit.accent}22, transparent 70%)}
 .k{font:600 26px/1 'Inter Tight',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:${kit.accent};margin-bottom:34px}
@@ -48,11 +50,11 @@ html,body{background:${kit.background}}
 .fw{margin-top:52px;display:grid;gap:22px;counter-reset:f}.fw div{display:flex;gap:28px;align-items:center;font-size:42px;line-height:1.2;padding:30px 36px;border-radius:24px;border:2px solid ${dark ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.12)"}}
 .fw div::before{counter-increment:f;content:counter(f);flex:none;width:64px;height:64px;border-radius:50%;background:${kit.accent};color:${accentFg};font:800 32px/64px 'Inter Tight';text-align:center}
 .q{justify-content:center}.q .mark{font-family:'Instrument Serif',serif;font-size:260px;line-height:.6;color:${kit.accent};height:120px}
-.q .t{font-family:'Instrument Serif',Georgia,serif;text-transform:none;font-size:92px;line-height:1.08;letter-spacing:-.01em}
+.q .t{font-family:'Instrument Serif',Georgia,${FALLBACK_FONTS},serif;text-transform:none;font-size:92px;line-height:1.08;letter-spacing:-.01em}
 .stat .big{font-family:${head};font-size:300px;line-height:.85;color:${kit.accent}}
 .cta{justify-content:center;align-items:flex-start}.cta .ph{width:220px;height:220px;border-radius:50%;object-fit:cover;border:6px solid ${kit.accent};margin-bottom:56px}
 .cta .pill{margin-top:52px;display:inline-block;background:${kit.accent};color:${accentFg};font:700 36px/1 'Inter Tight';padding:28px 44px;border-radius:999px}
-.card{justify-content:flex-end;padding-bottom:180px}.card .t{font-family:'Instrument Serif',Georgia,serif;text-transform:none;font-size:96px;line-height:1.06}
+.card{justify-content:flex-end;padding-bottom:180px}.card .t{font-family:'Instrument Serif',Georgia,${FALLBACK_FONTS},serif;text-transform:none;font-size:96px;line-height:1.06}
 .card .ph{position:absolute;top:92px;left:92px;width:150px;height:150px;border-radius:50%;object-fit:cover;border:5px solid ${kit.accent}}
 .big1{justify-content:center}.big1 .t{font-size:${kit.font === "condensed" ? 150 : 128}px}
 .logo{height:44px;width:auto}`;

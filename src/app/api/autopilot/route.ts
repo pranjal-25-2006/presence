@@ -25,7 +25,7 @@ export async function POST(req: Request) {
       return Response.json(r);
     }
     if (body.action === "on" || body.action === "draft") {
-      if (!brain.onboarded && !brain.pillars.length) return bad("Finish your Brand Brain first: the week is drafted from it.");
+      if (!brain.onboarded && !brain.pillars.length) return bad("Finish your brand profile first: the week is drafted from it.");
       if (body.action === "on") await setAutopilot(me, brain, true);
       // turning it on (or asking) drafts this week right away, once
       if (body.action === "draft" || brain.autopilot?.lastWeek !== week) {

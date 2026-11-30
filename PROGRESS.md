@@ -1,6 +1,6 @@
 # Presence: build progress
 
-Last updated: 2026-11-19. Built from `PERSONAL-BRAND-STUDIO-PROMPT.md`.
+Last updated: 2026-11-30. Built from `PERSONAL-BRAND-STUDIO-PROMPT.md`.
 
 How to run:
 
@@ -113,3 +113,12 @@ Also done: privacy / terms / refunds drafts (need a lawyer), account export (JSO
 2. Brand Brain → upload a headshot, change accent and font → open a carousel → export PDF and PNGs and check they match the preview.
 3. Studio → turn on camera → record 30 seconds from a script → "Use this take" → watch it edit → switch formats → send "hide the lower third".
 4. Calendar on a phone-width window: approve drafts, "Fill the next slots", drag one to another day.
+
+### Live-site fixes, forgot password, easier for new users (added 2026-11-30)
+
+- **Uploads on Vercel:** headshot, logo and Pip attachments are stored in Postgres (new table `stored_file`, additive) instead of the server disk, which Vercel wipes between requests. Images are shrunk in the browser before upload so they fit Vercel's 4.5 MB request limit; anything still over 4 MB gets a plain message. Old disk files are still read as a fallback. PDF text falls back to `unpdf` when `pdftotext` isn't installed.
+- **Carousel PNG/PDF export on Vercel:** uses `@sparticuz/chromium` when no local Chrome is found; export, publish, Pip and chat routes run up to 300 s.
+- **Video editing on the hosted site:** runs on a separate video worker (this app in Docker, see `WORKER.md`). Vercel forwards `/api/projects/*` and `/api/files/*` to it when `VIDEO_WORKER_URL` is set, and asks it for transcripts, edits and finished clips over `/api/worker` with `WORKER_SECRET`. Engine fonts and `WHISPER_MODEL` now work on Linux.
+- **Forgot password:** `/forgot-password` and `/reset-password` (Better Auth, one-hour link, signs out other devices). Emails go through Resend (`RESEND_API_KEY`, `EMAIL_FROM`); without them the page says email isn't set up and local dev prints the link in the server log.
+- **Simpler for new users:** quick 3-question setup (the rest is optional from My brand), a "Getting started" checklist on Home, a shorter menu (Home, Ideas, My posts, Make a video, Calendar, plus More), a one-line hint on every page, "Brand Brain" renamed "My brand", show-password on sign-in, and no developer terms (env var names) in messages users see. Owner-only setup status moved into a collapsed section in Settings.
+

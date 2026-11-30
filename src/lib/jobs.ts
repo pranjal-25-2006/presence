@@ -69,7 +69,7 @@ export async function startJob(id: string) {
   await db.update(schema.project).set({ status: "running", stage: "Starting", error: null, updatedAt: new Date() })
     .where(eq(schema.project.id, id));
   if (!enginePython()) {
-    await db.update(schema.project).set({ status: "failed", stage: "Failed", error: "The video engine isn't set up on this server: set ENGINE_PYTHON in .env.local to a Python with the engine's packages.", updatedAt: new Date() })
+    await db.update(schema.project).set({ status: "failed", stage: "Failed", error: "Video editing isn't switched on for this site yet.", updatedAt: new Date() })
       .where(eq(schema.project.id, id));
     return;
   }
@@ -173,5 +173,15 @@ export function transcriptText(id: string): string {
     return w.map((x) => x.w).join(" ").replace(/\s+([,.!?])/g, "$1");
   } catch {
     return "";
+  }
+}
+
+/** A JSON file the engine wrote for a project (plan.json and words.json in work/), or null. */
+export function readWorkJson(id: string, name: string): unknown {
+  if (!["plan.json", "words.json", "render.json"].includes(name)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(path.join(projectDir(id), "work", name), "utf8"));
+  } catch {
+    return null;
   }
 }

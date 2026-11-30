@@ -1,38 +1,39 @@
 // A finished clip as a post: the caption comes from what the user actually says in it (AI when connected,
 // otherwise their hook + their strongest line + their CTA), then it publishes like any other draft.
 import { randomUUID } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { aiEnabled, aiWrite, WRITER } from "@/lib/ai";
 import { lintDraft, type BrainData } from "@/lib/brain";
 import { mineIdeas } from "@/lib/attachments";
-import { projectDir, type Me } from "@/lib/server";
+import type { Me } from "@/lib/server";
+import { videoWork } from "@/lib/video";
 
 /** The words spoken in clip n (talking edits); empty for footage edits. */
-export function clipTranscript(projectId: string, n: number) {
+type Plan = { clips: { start_word: number; end_word: number; options?: { drop_words?: number[]; fix_words?: Record<string, string> } }[] };
+type Words = { words: { i: number; w: string }[] };
+
+export async function clipTranscript(projectId: string, n: number) {
   try {
-    const work = path.join(projectDir(projectId), "work");
-    const plan = JSON.parse(fs.readFileSync(path.join(work, "plan.json"), "utf8")) as { clips: { start_word: number; end_word: number; options?: { drop_words?: number[]; fix_words?: Record<string, string> } }[] };
+    const [plan, w] = await Promise.all([videoWork<Plan>(projectId, "plan.json"), videoWork<Words>(projectId, "words.json")]);
+    if (!plan || !w) return "";
     const c = plan.clips[n - 1];
     if (!c) return "";
     const drop = new Set(c.options?.drop_words ?? []);
     const fix = c.options?.fix_words ?? {};
-    const words = (JSON.parse(fs.readFileSync(path.join(work, "words.json"), "utf8")) as { words: { i: number; w: string }[] }).words;
-    return words.filter((w) => w.i >= c.start_word && w.i <= c.end_word && !drop.has(w.i)).map((w) => fix[String(w.i)] ?? w.w).join(" ").replace(/\s+([,.!?])/g, "$1");
+    return w.words.filter((w) => w.i >= c.start_word && w.i <= c.end_word && !drop.has(w.i)).map((w) => fix[String(w.i)] ?? w.w).join(" ").replace(/\s+([,.!?])/g, "$1");
   } catch {
     return "";
   }
 }
 
 /** What the user said that a draft was made from: the clip for a video post, the whole take for a script. */
-export function sourceOf(d: { kind: string; data: { projectId?: string; clip?: number } }) {
+export async function sourceOf(d: { kind: string; data: { projectId?: string; clip?: number } }) {
   if (!d.data.projectId) return "";
   if (d.kind === "video") return clipTranscript(d.data.projectId, d.data.clip ?? 1);
   try {
-    const words = (JSON.parse(fs.readFileSync(path.join(projectDir(d.data.projectId), "work", "words.json"), "utf8")) as { words: { w: string }[] }).words;
-    return words.map((w) => w.w).join(" ");
+    const w = await videoWork<Words>(d.data.projectId, "words.json");
+    return w ? w.words.map((x) => x.w).join(" ") : "";
   } catch { return ""; }
 }
 
@@ -42,7 +43,7 @@ export async function createVideoPost(me: Me, brain: BrainData, projectId: strin
   if (p.status !== "done") throw new Error("Wait until the video is ready.");
   const c = await db.query.clip.findFirst({ where: and(eq(schema.clip.projectId, projectId), eq(schema.clip.file, `clip_${String(n).padStart(2, "0")}.mp4`)) });
   if (!c) throw new Error("Clip not found");
-  const said = clipTranscript(projectId, n);
+  const said = await clipTranscript(projectId, n);
   const hook = (c.hook || p.name).trim();
   const cta = brain.kit.cta || "Follow for more";
   let body: string;

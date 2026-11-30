@@ -7,13 +7,16 @@ Rule-based keyword matching, rendered locally (Pillow + Windows emoji font). No 
 
 With an API key, the planner can pick these moments with judgement; these rules are the free fallback.
 """
+import os
 import re
 import subprocess
 from pathlib import Path
 
 import fmt
 
-EMOJI_FONT = "C:/Windows/Fonts/seguiemj.ttf"
+EMOJI_FONT = next((f for f in (os.environ.get("EMOJI_FONT"), "C:/Windows/Fonts/seguiemj.ttf",
+                    "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf") if f and os.path.exists(f)),
+                  "C:/Windows/Fonts/seguiemj.ttf")
 
 # word stem -> emoji. Stems match the start of a word ("invest" matches invested/investing).
 EMOJI = {

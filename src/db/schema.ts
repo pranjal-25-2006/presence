@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, integer, real, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, real, jsonb, customType } from "drizzle-orm/pg-core";
 import type { BrainData } from "@/lib/brain";
 
 // ---- Better Auth tables (property names must match Better Auth's field names)
@@ -202,4 +202,21 @@ export const chat = pgTable("chat", {
   messages: jsonb("messages").$type<ChatMessage[]>().notNull().default([]),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** Raw bytes (postgres-js gives a Buffer, PGlite a Uint8Array). */
+const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (v) => (Buffer.isBuffer(v) ? v : Buffer.from(v)),
+  toDriver: (v) => v,
+});
+
+/** Small user files kept in the database so every server sees them (headshot, logo, attached documents and images). */
+export const storedFile = pgTable("stored_file", {
+  key: text("key").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  mime: text("mime").notNull().default("application/octet-stream"),
+  size: integer("size").notNull().default(0),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });

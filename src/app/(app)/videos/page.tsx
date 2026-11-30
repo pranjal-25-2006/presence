@@ -12,11 +12,10 @@ export default async function Videos() {
   const rows = await db.select().from(schema.project).where(eq(schema.project.userId, me.id)).orderBy(desc(schema.project.createdAt));
   return (
     <>
-      <PageHead kicker="Videos" title={<>Your <span className="serif normal-case text-accent">videos</span></>}>
-        <Link href="/studio" className="btn btn-accent"><Icon name="studio" />Record</Link>
-        <Link href="/studio?upload=1" className="btn btn-ghost">Upload</Link>
+      <PageHead kicker="My videos" title={<>Your <span className="serif normal-case text-accent">videos</span></>} hint="Every video Pip has edited for you. Open one to watch, download or post it.">
+        <Link href="/studio" className="btn btn-accent"><Icon name="studio" />Make a video</Link>
       </PageHead>
-      {rows.length === 0 ? <p className="note">No videos yet. Record your first one in the Studio: about 5 minutes.</p> : (
+      {rows.length === 0 ? <p className="note">No videos yet. Tap “Make a video” to record one or upload one from your phone.</p> : (
         <ul data-pip="videos" className="grid gap-2 sm:grid-cols-2">
           {rows.map((p) => (
             <li key={p.id}>

@@ -6,7 +6,7 @@ import { aiOffMessage } from "@/lib/create";
 import { ActionError, generateIdeas } from "@/lib/actions";
 import { IDEA_TYPES, isoWeek } from "@/lib/brain";
 import { userInsights } from "@/lib/insights";
-import { transcriptText } from "@/lib/jobs";
+import { videoTranscript } from "@/lib/video";
 import { apiUser, bad, loadBrain, unauthorized } from "@/lib/server";
 import { templateIdeas } from "@/lib/templates";
 
@@ -49,10 +49,10 @@ export async function POST(req: Request) {
       if (body.projectId) {
         const p = await db.query.project.findFirst({ where: and(eq(schema.project.id, String(body.projectId)), eq(schema.project.userId, me.id)) });
         if (!p) return bad("Video not found", 404);
-        text = transcriptText(p.id);
+        text = await videoTranscript(p.id);
       }
       if (text.trim().length < 200) return bad("Paste a longer transcript (a few minutes of talking) to mine.");
-      if (!aiEnabled()) return bad("Connect AI to mine ideas from long content: add ANTHROPIC_API_KEY to .env.local and restart.", 503);
+      if (!aiEnabled()) return bad("Pulling ideas out of long content needs AI writing, which isn't switched on for this site yet.", 503);
       return Response.json({ ideas: await save(me.id, await aiMine(me.id, brain, text.slice(0, 120000)), "mined") });
     }
     if (body.action === "add") {

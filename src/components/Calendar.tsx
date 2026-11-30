@@ -116,7 +116,7 @@ export default function Calendar({ cadence }: { cadence: number }) {
         </div>
         <div className="note">
           <p className="text-text">Auto-posting</p>
-          <p className="mt-1">Drafts marked “auto” post themselves at their time to the accounts you connected in <Link href="/brain#accounts" className="underline">Brand Brain</Link>. Everything else stays copy + download.</p>
+          <p className="mt-1">Drafts marked “auto” post themselves at their time to the accounts you connected in <Link href="/brain#accounts" className="underline">My brand</Link>. Everything else stays copy + download.</p>
         </div>
       </aside>
     </div>

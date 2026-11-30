@@ -7,6 +7,8 @@ import { loadAttachments } from "@/lib/attachments";
 import { chatFiles, fileAction, routeOf, runPip } from "@/lib/pip";
 import { apiUser, bad, loadBrain, unauthorized } from "@/lib/server";
 
+export const maxDuration = 300;
+
 export async function GET() {
   const me = await apiUser();
   if (!me) return unauthorized();
@@ -38,7 +40,7 @@ export async function POST(req: Request) {
     c = (await db.query.chat.findFirst({ where: eq(schema.chat.id, id) }))!;
   }
   const history = c.messages;
-  const files = loadAttachments(me.id, b.attachments);
+  const files = await loadAttachments(me.id, b.attachments);
   const userMsg: ChatMessage = { role: "user", content: message, at: now(), ...(files.length ? { files: files.map((f) => ({ name: f.name, kind: f.kind })) } : {}) };
   const save = async (reply: ChatMessage) => {
     await db.update(schema.chat).set({ messages: [...history, userMsg, reply].slice(-200), updatedAt: new Date() }).where(eq(schema.chat.id, c!.id));

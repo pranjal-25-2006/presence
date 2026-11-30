@@ -9,6 +9,7 @@ export { defaultTargets, SUITS };
 import { draftFileBase, draftPdf, draftPngs } from "@/lib/exporter";
 import { normalizeBrain, type BrainData } from "@/lib/brain";
 import { PLANS, projectDir, recordUsage, type PlanId } from "@/lib/server";
+import { viaWorker, workerClip } from "@/lib/worker";
 import {
   accountIdOf, createPost, getPost, PLATFORMS, postAnalytics, uploadMedia, zernioEnabled, ZernioError,
   type MediaItem, type PlatformTarget, type ZPost,
@@ -41,7 +42,7 @@ export async function checkDraft(d: Draft, accounts: Account[]): Promise<string[
   for (const a of accounts) {
     const p = PLATFORMS[a.platform];
     const label = p?.label ?? a.platform;
-    if (!a.active) problems.push(`${label} (${a.username}) is disconnected. Reconnect it in Brand Brain.`);
+    if (!a.active) problems.push(`${label} (${a.username}) is disconnected. Reconnect it in My brand.`);
     const hasMedia = ["carousel", "quote", "script", "video"].includes(d.kind);
     if (p?.needsMedia && !hasMedia) problems.push(`${label} needs an image or video. Make a quote card, carousel or video from this idea and post that.`);
     if (["linkedin", "x", "instagram"].includes(d.kind) && p && d.body.length > p.maxText) problems.push(`Too long for ${label}: ${d.body.length} of ${p.maxText} characters.`);
@@ -99,9 +100,18 @@ async function buildPost(d: Draft, brain: BrainData, accounts: Account[]) {
     for (const a of accounts) {
       const aspect = (VIDEO_ASPECT[a.platform] ?? ["4:5"]).find((x) => available.includes(x)) ?? p.aspect;
       const clipFile = `clip_${String(d.kind === "video" ? d.data.clip ?? 1 : 1).padStart(2, "0")}.mp4`;
-      const file = path.join(projectDir(p.id), "out", aspect === p.aspect ? "" : ASPECT_DIR(aspect), clipFile);
-      if (!fs.existsSync(file)) throw new PublishError("The edited video file is missing. Re-run the edit.");
-      const media = await once(aspect, async () => [{ type: "video" as const, url: await uploadMedia({ name: `${base}-${ASPECT_DIR(aspect)}.mp4`, contentType: "video/mp4", path: file }) }]);
+      const media = await once(aspect, async () => {
+        const name = `${base}-${ASPECT_DIR(aspect)}.mp4`;
+        // on the hosted site the finished video lives on the video worker
+        if (viaWorker()) {
+          const data = await workerClip(p.id, aspect, clipFile);
+          if (!data) throw new PublishError("The edited video file is missing. Re-run the edit.");
+          return [{ type: "video" as const, url: await uploadMedia({ name, contentType: "video/mp4", data }) }];
+        }
+        const file = path.join(projectDir(p.id), "out", aspect === p.aspect ? "" : ASPECT_DIR(aspect), clipFile);
+        if (!fs.existsSync(file)) throw new PublishError("The edited video file is missing. Re-run the edit.");
+        return [{ type: "video" as const, url: await uploadMedia({ name, contentType: "video/mp4", path: file }) }];
+      });
       platforms.push({
         platform: a.platform, accountId: a.id, customMedia: media,
         ...(a.platform === "youtube" ? { platformSpecificData: { title: (d.title || "New video").slice(0, 100), visibility: "public", madeForKids: false } } : {}),
@@ -137,7 +147,7 @@ async function save(d: Draft, data: DraftData, extra: Partial<typeof schema.draf
 
 /** Publishes a draft now to its target accounts. Safe to retry: one idempotency key per attempt. */
 export async function publishDraft(draftId: string): Promise<PublishState> {
-  if (!zernioEnabled()) throw new PublishError("Connect posting to enable this: add ZERNIO_API_KEY to .env.local and restart.");
+  if (!zernioEnabled()) throw new PublishError("Posting from Presence isn't switched on for this site yet. Copy the post and paste it into the app.");
   const d = await db.query.draft.findFirst({ where: eq(schema.draft.id, draftId) });
   if (!d) throw new PublishError("Draft not found.");
   if (d.data.publish?.status === "publishing") return d.data.publish;

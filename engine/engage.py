@@ -22,7 +22,13 @@ ROOT = Path(__file__).parent
 WORK = Path(os.environ.get("EDITMATE_WORK", ROOT / "work"))
 BROLL = WORK / "broll"
 SFX_DIR = Path.home() / ".claude/skills/hypoedit-media/audio/assets/sfx"  # Pixabay Content License, see CREDITS.md there
-FONT = Path("C:/Windows/Fonts/impact.ttf")
+def _first(*paths):
+    return next((Path(p) for p in paths if p and Path(p).exists()), Path(paths[-1]))
+
+
+# Impact for captions: Windows, or msttcorefonts on the Linux video worker (see Dockerfile)
+FONT = _first(os.environ.get("IMPACT_FONT"), "C:/Windows/Fonts/impact.ttf",
+              "/usr/share/fonts/truetype/msttcorefonts/Impact.ttf", "/usr/share/fonts/truetype/msttcorefonts/impact.ttf")
 
 # ------------------------------------------------------------------ caption styles
 # Colours are ASS &HBBGGRR. Each style is a font look plus a way of timing words.
