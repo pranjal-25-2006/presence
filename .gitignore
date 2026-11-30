@@ -19,3 +19,5 @@ engine/.venv/
 
 .vercel
 .env*
+.next-pg
+.storage-pg

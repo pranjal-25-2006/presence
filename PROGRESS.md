@@ -84,7 +84,7 @@ The video editor now has an **Edit by text** panel under the video (talking vide
 - Fixed: invisible backspace characters in Pip's command matcher (a shell-escaping accident). This also fixes "a linkedIn post" in Pip's replies, and the mood-word match in `engine/autoplan.py`.
 - **GitHub**: private repo https://github.com/pranjal-25-2006/presence (branch `main`). Vercel is connected to it, so every push to `main` deploys.
 - **Vercel**: https://presence-opal-nine.vercel.app (project `presence`). Env: `BETTER_AUTH_SECRET`, `CRON_SECRET` (random), `BETTER_AUTH_URL` / `APP_URL` = that address.
-  - **Database**: set `DATABASE_URL` (Neon or any Postgres) and the app uses it through postgres-js, creating tables on start. Without it, Vercel runs PGlite in `/tmp`, which **resets**, and every app page shows a warning saying so. Connect Neon before real users sign up.
+  - **Database: Neon (free plan, Singapore `sin1`)**, added through the Vercel Marketplace as `presence-db`. Vercel sets `DATABASE_URL` (pooled), and the app uses it through postgres-js (`prepare: false` for the pooler), creating tables on start. The app's functions also run in `sin1` (`vercel.json`), next to the database. Accounts on the live site are kept. Locally the app still uses PGlite in `.data/`: `vercel env pull` writes the Neon URL into `.env.local`, so delete those lines afterwards unless you mean to work on the live data. Tested before switching: `e2e-autopilot.mjs` 15/15 against a real Postgres-protocol server (`presence-pg` in `.claude/launch.json`, with `pglite-server` on port 5544).
   - **Files** (uploads, headshots, attachments) go to `/tmp` on Vercel and reset too. Next: Vercel Blob or R2.
   - **Video editing** needs the Python/ffmpeg/Whisper worker, which can't run on Vercel. The Studio says so on the hosted site. Next: a small worker on a VPS or Railway, pointed at the same database and storage.
   - **Carousel PNG/PDF export** needs a headless Chrome, which isn't on Vercel yet (`@sparticuz/chromium` is the fix). **PDF reading** needs pdftotext there too.
@@ -103,7 +103,7 @@ Also done: privacy / terms / refunds drafts (need a lawyer), account export (JSO
 - **Google sign-in**: set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 - **Resend** for the weekly email: `RESEND_API_KEY`, `EMAIL_FROM`.
 - **Avatar provider** (HeyGen / Synthesia / D-ID): needs an account; then build the provider interface (step 11).
-- **Production**: connect Neon (`DATABASE_URL`) on Vercel; R2 / Vercel Blob instead of /tmp storage; a video worker machine; headless Chrome for exports; PostHog, Sentry.
+- **Production**: R2 / Vercel Blob instead of /tmp storage; a video worker machine; headless Chrome for exports; PostHog, Sentry.
 - The engine's Python environment is borrowed from `../fable project/poc/.venv` via `ENGINE_PYTHON`; make a venv for `engine/` before shipping.
 - Teleprompter recorder needs a real-camera test on desktop Chrome and a phone.
 
