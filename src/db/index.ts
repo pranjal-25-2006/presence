@@ -95,11 +95,25 @@ type DB = ReturnType<typeof drizzle<typeof schema>>;
 const g = globalThis as unknown as { __presenceDb?: { db: DB; ready: Promise<void>; client: PGlite }; __presencePg?: { db: DB; ready: Promise<void> } };
 
 function createPg() {
-  // small pool per server instance; prepare:false keeps it working behind poolers (Neon, PgBouncer)
-  const client = postgres(DATABASE_URL, { max: 5, prepare: false, idle_timeout: 20, onnotice: () => {} });
+  // small pool per server instance; prepare:false keeps it working behind poolers (Neon, PgBouncer).
+  // Neon's free plan sleeps when idle and takes a few seconds to wake: allow for it.
+  const client = postgres(DATABASE_URL, { max: 5, prepare: false, idle_timeout: 20, connect_timeout: 15, onnotice: () => {} });
   const db = drizzlePg(client, { schema }) as unknown as DB;
-  const ready = client.unsafe(SCHEMA_SQL).then(() => undefined);
-  ready.catch((e) => console.error("database setup failed:", e));
+  // set up the tables once per instance; a failure is never cached, so the next request tries again
+  let setup: Promise<void> | null = null;
+  const attempt = async () => {
+    for (let i = 0; ; i++) {
+      try { await client.unsafe(SCHEMA_SQL); return; }
+      catch (e) {
+        if (i >= 2) throw e;
+        console.error(`database not reachable yet (try ${i + 1}):`, e instanceof Error ? e.message : e);
+        await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+      }
+    }
+  };
+  const ensure = () => (setup ??= attempt().catch((e) => { setup = null; console.error("database setup failed:", e); throw e; }));
+  // a thenable, so `await dbReady` re-runs the setup after a failure instead of failing forever
+  const ready = { then: (ok?: (v: void) => unknown, bad?: (e: unknown) => unknown) => ensure().then(ok, bad) } as unknown as Promise<void>;
   return { db, ready };
 }
 
