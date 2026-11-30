@@ -86,7 +86,8 @@ def add_cuda_dlls():
             os.environ["PATH"] = str(sub) + os.pathsep + os.environ["PATH"]
 
 
-def transcribe(language=None, task="translate", model_name="large-v3"):
+def transcribe(language=None, task="translate", model_name=None):
+    model_name = model_name or os.environ.get("WHISPER_MODEL", "large-v3")
     """language: the spoken language, e.g. 'hi' for Hindi/Hinglish (auto-detect can get it wrong).
     task: 'translate' gives English captions whatever the spoken language (the default the product
     uses), 'transcribe' keeps the original words.

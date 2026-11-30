@@ -69,8 +69,8 @@ export default function IdeasBoard({ pillars, ai, first, videos }: { pillars: st
     <div>
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <button data-pip="new-ideas" className="btn btn-accent" onClick={generate} disabled={busy === "gen"}>{busy === "gen" ? "Thinking up ideas…" : ideas?.length ? "More ideas" : "Get this week's ideas"}</button>
-        <button className="btn btn-ghost" onClick={() => setMineOpen((x) => !x)}>Mine my content</button>
-        <span className="text-xs text-muted">{ai ? "Written by AI from your Brain and results." : "AI is off: ideas come from your own opinions, wins and topics."}</span>
+        <button className="btn btn-ghost" onClick={() => setMineOpen((x) => !x)}>Ideas from my old posts or videos</button>
+        <span className="text-xs text-muted">{ai ? "Written from your brand profile and what worked before." : "Ideas come from your opinions, wins and topics in My brand."}</span>
       </div>
 
       {mineOpen && (
@@ -84,7 +84,7 @@ export default function IdeasBoard({ pillars, ai, first, videos }: { pillars: st
           )}
           {!mineVideo && <textarea className="field min-h-32" placeholder="Paste a transcript…" value={mineText} onChange={(e) => setMineText(e.target.value)} />}
           <div><button className="btn" disabled={busy === "mine" || (!mineVideo && mineText.length < 200)} onClick={mine}>{busy === "mine" ? "Mining…" : "Find ideas"}</button></div>
-          {!ai && <p className="text-xs text-muted">Mining needs AI. Connect it by adding ANTHROPIC_API_KEY.</p>}
+          {!ai && <p className="text-xs text-muted">Pulling ideas out of a long video needs AI writing, which isn't switched on for this site yet.</p>}
         </div>
       )}
 
@@ -98,7 +98,7 @@ export default function IdeasBoard({ pillars, ai, first, videos }: { pillars: st
       )}
 
       {ideas === null ? <p className="text-muted">Loading…</p> : shown.length === 0 ? (
-        <div className="note">No ideas yet this week. {pillars.length ? "Hit “Get this week's ideas”." : "Add your topics in the Brand Brain first."}</div>
+        <div className="note">No ideas yet this week. {pillars.length ? "Hit “Get this week's ideas”." : "Add your topics in your brand profile first."}</div>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {shown.map((i) => (

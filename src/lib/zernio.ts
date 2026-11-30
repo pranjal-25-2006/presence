@@ -13,7 +13,7 @@ export class ZernioError extends Error {
 export { PLATFORMS } from "@/lib/platforms";
 
 async function call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ status: number; data: T }> {
-  if (!zernioEnabled()) throw new ZernioError("Connect posting to enable this: add ZERNIO_API_KEY to .env.local and restart.", 503, null);
+  if (!zernioEnabled()) throw new ZernioError("Posting from Presence isn't switched on for this site yet.", 503, null);
   const r = await fetch(BASE + path, {
     method,
     headers: { Authorization: `Bearer ${process.env.ZERNIO_API_KEY}`, ...(body ? { "Content-Type": "application/json" } : {}), ...headers },

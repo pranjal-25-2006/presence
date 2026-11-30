@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { Kit } from "@/lib/brain";
-import { FONT_LINK } from "@/lib/slides";
+import { FALLBACK_FONTS, FONT_LINK } from "@/lib/slides";
 
 const run = promisify(execFile);
 
@@ -34,7 +34,7 @@ export function coverHtml(opts: { frame: string; title: string; kit: Kit; aspect
   const { w, h } = COVER_SIZE[opts.aspect] ?? COVER_SIZE["9:16"];
   const k = opts.kit;
   const wide = w > h;
-  const head = k.font === "serif" ? "'Instrument Serif', Georgia, serif" : k.font === "sans" ? "'Inter Tight', Arial, sans-serif" : "'Anton', Impact, sans-serif";
+  const head = k.font === "serif" ? `'Instrument Serif', Georgia,${FALLBACK_FONTS},serif` : k.font === "sans" ? `'Inter Tight', Arial,${FALLBACK_FONTS},sans-serif` : `'Anton', Impact,${FALLBACK_FONTS},sans-serif`;
   const upper = k.font === "condensed";
   const words = opts.title.trim().split(/\s+/);
   // last word (or two for long titles) in the accent colour
@@ -44,7 +44,7 @@ export function coverHtml(opts: { frame: string; title: string; kit: Kit; aspect
   const size = Math.round((wide ? 118 : 200) * Math.max(0.55, Math.min(1, Math.sqrt(22 / Math.max(1, len)))));
   return `<!doctype html><html><head><meta charset="utf-8">${FONT_LINK}<style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{width:${w}px;height:${h}px;overflow:hidden;background:#000;font-family:'Inter Tight',Arial,sans-serif}
+body{width:${w}px;height:${h}px;overflow:hidden;background:#000;font-family:'Inter Tight',Arial,${FALLBACK_FONTS},sans-serif}
 .bg{position:absolute;inset:0;background:url(${opts.frame}) center/cover}
 .shade{position:absolute;inset:0;background:${wide
     ? "linear-gradient(90deg,rgba(0,0,0,.86) 0%,rgba(0,0,0,.55) 45%,rgba(0,0,0,0) 75%)"

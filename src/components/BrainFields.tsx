@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import type { BrainData, Kit } from "@/lib/brain";
+import { MAX_UPLOAD_BYTES, shrinkImage } from "@/lib/client";
 
 export type Patch = Omit<Partial<BrainData>, "kit"> & { kit?: Partial<Kit> };
 
@@ -83,10 +84,12 @@ export function PostsInput({ value, onChange, placeholder }: { value: string[]; 
   );
 }
 
-export async function uploadImage(kind: "headshot" | "logo", file: File): Promise<string> {
+export async function uploadImage(kind: "headshot" | "logo", original: File): Promise<string> {
+  const file = await shrinkImage(original);
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error("That image is too big. Use one under 4 MB.");
   const r = await fetch(`/api/brain/media?kind=${kind}`, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.error || "Upload failed");
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || (r.status === 413 ? "That image is too big. Use one under 4 MB." : "The upload didn't go through. Try again."));
   return j.name as string;
 }
 

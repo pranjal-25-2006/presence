@@ -2,7 +2,6 @@
 // does it, and answers in one or two plain sentences with what changed and where to look.
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import fs from "node:fs";
 import { ActionError, autofill, editDraft, editVideo, generateIdeas, saveIdeas } from "@/lib/actions";
 import { aiChatOnce, aiEnabled, aiRoute, PIP_INTENTS, type ChatFile } from "@/lib/ai";
 import { excerpt, mineIdeas, postsFrom, type LoadedAttachment } from "@/lib/attachments";
@@ -13,7 +12,8 @@ import { GUIDES, guideFor, kitChange } from "@/lib/guides";
 import { createDraft } from "@/lib/create";
 import { createVideoPost } from "@/lib/videoPost";
 import { PublishError, publishDraft } from "@/lib/publish";
-import { LimitError, Me, PlanId, saveBrain, saveUserFile } from "@/lib/server";
+import { LimitError, Me, PlanId, saveBrain } from "@/lib/server";
+import { putFile } from "@/lib/files";
 
 export type PipContext = { path: string; draftId?: string; projectId?: string; clip?: number };
 export type PipAction = { type: "navigate"; href: string } | { type: "refresh" } | { type: "brief"; text: string } | { type: "highlight"; target: string; text: string } | { type: "tour" };
@@ -133,7 +133,7 @@ export async function routeOf(me: Me, brain: BrainData, msg: string, ctx: PipCon
 
 /** Attached files for the AI: document text, images as base64. */
 export function chatFiles(files: LoadedAttachment[]): ChatFile[] {
-  return files.map((f) => ({ name: f.name, kind: f.kind, mime: f.mime, text: f.kind === "doc" ? excerpt(f) : "", data: f.kind === "image" ? fs.readFileSync(f.file).toString("base64") : undefined }));
+  return files.map((f) => ({ name: f.name, kind: f.kind, mime: f.mime, text: f.kind === "doc" ? excerpt(f) : "", data: f.kind === "image" ? f.data?.toString("base64") : undefined }));
 }
 
 export const FILE_HELP = "With a file attached I can: write a post from it (“write a LinkedIn post from this”), pull ideas out of it (“ideas from this”), learn your voice from past posts (“these are my posts”), or use a photo as your headshot or logo.";
@@ -154,7 +154,8 @@ async function withFiles(me: Me, brain: BrainData, plan: PlanId, msg: string, ro
     const img = imgs[0];
     if (!["png", "jpg", "jpeg", "webp"].includes(img.ext)) return { reply: "Use a PNG, JPG or WebP image for that.", mood: "thinking", actions: [], intent: "brain_add" };
     const name = `${asset}-${Date.now()}.${img.ext === "jpeg" ? "jpg" : img.ext}`;
-    saveUserFile(me.id, name, fs.readFileSync(img.file));
+    if (!img.data) return { reply: "I couldn't read that image. Try attaching it again.", mood: "thinking", actions: [], intent: "brain_add" };
+    await putFile(me.id, name, img.data, img.mime);
     brain.kit[asset] = name;
     await saveBrain(me, brain);
     return { reply: asset === "headshot" ? "Saved as your headshot. It now appears on quote cards, carousels, covers and your end card." : "Saved as your logo. It now appears on your carousels and cards.", mood: "happy", actions: [{ type: "refresh" }], intent: "brain_add" };
@@ -169,12 +170,12 @@ async function withFiles(me: Me, brain: BrainData, plan: PlanId, msg: string, ro
     const aiVoice = brain.voice.by && brain.voice.by !== "local analysis";
     brain.voice = { ...brain.voice, stats: local.stats, summary: aiVoice ? brain.voice.summary : local.summary, by: aiVoice ? brain.voice.by : local.by, updatedAt: local.updatedAt };
     await saveBrain(me, brain);
-    return { reply: `Learned from ${posts.length} of your posts. They're in your Brand Brain as writing samples, and every draft now copies your rhythm and words.`, mood: "happy", actions: [{ type: "refresh" }], intent: "brain_add" };
+    return { reply: `Learned from ${posts.length} of your posts. They're in your brand profile as writing samples, and every draft now copies your rhythm and words.`, mood: "happy", actions: [{ type: "refresh" }], intent: "brain_add" };
   }
   if (docs.length && /\b(about me|my story|my bio|bio|remember (this|it))\b/.test(t)) {
     brain.story = [brain.story, excerpt(docs[0], 2000)].filter(Boolean).join("\n");
     await saveBrain(me, brain);
-    return { reply: "Added that to your story in the Brand Brain. It shapes your next ideas and drafts.", mood: "happy", actions: [{ type: "refresh" }], intent: "brain_add" };
+    return { reply: "Added that to your story in your brand profile. It shapes your next ideas and drafts.", mood: "happy", actions: [{ type: "refresh" }], intent: "brain_add" };
   }
 
   // documents: ideas from it
@@ -206,7 +207,7 @@ async function withFiles(me: Me, brain: BrainData, plan: PlanId, msg: string, ro
 
   // anything else about the files: a question (needs AI), or explain what's possible
   if (route.intent === "chat" || route.intent === "help") {
-    if (!aiEnabled()) return { reply: `To answer questions about a file I need AI connected (ANTHROPIC_API_KEY). ${FILE_HELP}`, mood: "thinking", actions: [], intent: "chat" };
+    if (!aiEnabled()) return { reply: `To answer questions about a file I need AI writing, which isn't switched on yet. ${FILE_HELP}`, mood: "thinking", actions: [], intent: "chat" };
     return { reply: await aiChatOnce(me.id, brain, msg, chatFiles(files)), mood: "talk", actions: [], intent: "chat" };
   }
   return null;
@@ -232,7 +233,7 @@ export async function runPip(me: Me, brain: BrainData, plan: PlanId, message: st
         if (route.autopilot === "approve") {
           const r = await approveWeek(me, plan);
           if (!r.approved) return { reply: "Nothing from autopilot is waiting for approval this week. Say \"draft my week\" and I'll write it.", mood: "idle", actions: [], intent: "autopilot" };
-          return { reply: `Approved ${r.approved}. ${r.autoPost ? "They'll post themselves on the day." : "They're scheduled on the calendar; connect your accounts in Brand Brain to post automatically."}`, mood: "happy", actions: [{ type: "navigate", href: "/calendar" }, { type: "refresh" }], intent: "autopilot" };
+          return { reply: `Approved ${r.approved}. ${r.autoPost ? "They'll post themselves on the day." : "They're scheduled on the calendar; connect your accounts in My brand to post automatically."}`, mood: "happy", actions: [{ type: "navigate", href: "/calendar" }, { type: "refresh" }], intent: "autopilot" };
         }
         if (route.autopilot === "on") await setAutopilot(me, brain, true);
         const r = await draftWeek(me, brain, plan);
@@ -257,12 +258,12 @@ export async function runPip(me: Me, brain: BrainData, plan: PlanId, message: st
         await saveBrain(me, brain);
         const text = `Done: ${c.said.join(", ")}. Your carousels, quote cards, captions and covers use it from now on.`;
         // point at the kit only when it's on screen; elsewhere the reply stays in the chat
-        return { reply: ctx.path.startsWith("/brain") ? text : `${text} (Brand Brain → Brand kit to fine-tune.)`, mood: "happy", actions: [{ type: "refresh" }, ...(ctx.path.startsWith("/brain") ? [{ type: "highlight" as const, target: "brand-kit", text }] : [])], intent: "settings" };
+        return { reply: ctx.path.startsWith("/brain") ? text : `${text} (My brand → Brand kit to fine-tune.)`, mood: "happy", actions: [{ type: "refresh" }, ...(ctx.path.startsWith("/brain") ? [{ type: "highlight" as const, target: "brand-kit", text }] : [])], intent: "settings" };
       }
       case "help":
         return { reply: HELP, mood: "talk", actions: [], intent: "help" };
       case "chat": {
-        if (!aiEnabled()) return { reply: "I can answer open questions once AI is connected (ANTHROPIC_API_KEY). Right now I can still write, edit, schedule and make videos for you: try “write a post about …”.", mood: "thinking", actions: [], intent: "chat" };
+        if (!aiEnabled()) return { reply: "I can answer open questions once AI writing is switched on. Right now I can still write, edit, schedule and make videos for you: try “write a post about …”.", mood: "thinking", actions: [], intent: "chat" };
         const answer = await aiChatOnce(me.id, brain, msg);
         return { reply: answer, mood: "talk", actions: [], intent: "chat" };
       }
@@ -350,7 +351,7 @@ export async function runPip(me: Me, brain: BrainData, plan: PlanId, message: st
         else {
           const label0 = { pillars: "topics", opinions: "opinions", wins: "wins and lessons", wordsUse: "words you use", wordsAvoid: "words you avoid" }[field];
           if (brain[field].some((x) => x.trim().toLowerCase() === text.toLowerCase())) return { reply: `That's already in your ${label0}.`, mood: "happy", actions: [], intent: "brain_add" };
-          if (field === "pillars" && brain.pillars.length >= 5) return { reply: "You already have 5 topics. Remove one in your Brand Brain first.", mood: "thinking", actions: [], intent: "brain_add" };
+          if (field === "pillars" && brain.pillars.length >= 5) return { reply: "You already have 5 topics. Remove one in your brand profile first.", mood: "thinking", actions: [], intent: "brain_add" };
           brain[field] = [...brain[field], text];
         }
         await saveBrain(me, brain);

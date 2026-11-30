@@ -40,12 +40,14 @@ export function Icon({ name, className = "h-[18px] w-[18px]" }: { name: keyof ty
   );
 }
 
-export function PageHead({ kicker, title, children }: { kicker?: string; title: React.ReactNode; children?: React.ReactNode }) {
+/** A page's title, plus one plain sentence on what the page is for (`hint`). */
+export function PageHead({ kicker, title, hint, children }: { kicker?: string; title: React.ReactNode; hint?: string; children?: React.ReactNode }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
         {kicker && <p className="tag mb-3">{kicker}</p>}
         <h1 className="display text-4xl sm:text-5xl">{title}</h1>
+        {hint && <p className="mt-3 max-w-xl text-muted">{hint}</p>}
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </div>

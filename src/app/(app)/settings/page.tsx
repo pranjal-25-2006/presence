@@ -1,7 +1,9 @@
 import { PageHead, Connect } from "@/components/ui";
 import SettingsActions from "@/components/SettingsActions";
 import { aiEnabled } from "@/lib/ai";
-import { browserPath } from "@/lib/render";
+import { browserPath, rendererReady, serverless } from "@/lib/render";
+import { viaWorker } from "@/lib/worker";
+import { emailEnabled } from "@/lib/email";
 import { enginePython } from "@/lib/jobs";
 import { publisherStatus } from "@/lib/publish";
 import { zernioEnabled } from "@/lib/zernio";
@@ -16,7 +18,7 @@ export default async function Settings() {
   const totalCost = Object.values(usage).reduce((s, u) => s + u.cost, 0);
   return (
     <>
-      <PageHead kicker="Settings" title={<>Plan &amp; <span className="serif normal-case text-accent">account</span></>} />
+      <PageHead kicker="Settings" title={<>Plan &amp; <span className="serif normal-case text-accent">account</span></>} hint="Your plan, your account, and downloading or deleting your data." />
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card p-5" data-pip="plan">
           <p className="tag mb-2">Your plan</p>
@@ -58,15 +60,17 @@ export default async function Settings() {
         <p className="mt-2 text-xs text-muted">Unit estimates: video ${UNIT_COST_USD.video} each, carousel ${UNIT_COST_USD.carousel}, avatar (when added) ≈ provider price per minute.</p>
       </section>
 
-      <section className="card mt-6 grid gap-2 p-5 text-sm">
-        <p className="tag mb-1">System</p>
-        <p>AI writing: {aiEnabled() ? "connected (Claude Sonnet 5.5 for writing, Haiku 5.5 for checks)" : "not connected: set ANTHROPIC_API_KEY"}</p>
-        <p>Video engine: {enginePython() ? "ready" : "not set up: set ENGINE_PYTHON"}</p>
-        <p>Carousel renderer: {browserPath() ? "ready (headless Edge/Chrome)" : "no Chrome or Edge found: set BROWSER_PATH"}</p>
-        <p>Google sign-in: {process.env.GOOGLE_CLIENT_ID ? "on" : "off: set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET"}</p>
-        <p>Auto-posting: {zernioEnabled() ? `Zernio connected · publisher ${publisherStatus().running ? "running" : "not started"}${publisherStatus().lastRun ? `, last run ${new Date(publisherStatus().lastRun!).toLocaleTimeString()}` : ""}` : "off: set ZERNIO_API_KEY"}</p>
-        <p>Email: {process.env.RESEND_API_KEY ? "Resend connected" : "off: set RESEND_API_KEY and EMAIL_FROM"}</p>
-      </section>
+      <details className="card mt-6 p-5 text-sm">
+        <summary className="cursor-pointer font-semibold">For the site owner: what's switched on</summary>
+        <div className="mt-3 grid gap-2 text-muted">
+          <p>AI writing: {aiEnabled() ? "on" : "off (add ANTHROPIC_API_KEY)"}</p>
+          <p>Video editing: {viaWorker() ? "on (video worker connected)" : enginePython() ? "on (this server)" : "off (set VIDEO_WORKER_URL and WORKER_SECRET, see WORKER.md)"}</p>
+          <p>Carousel images and PDFs: {rendererReady() ? (browserPath() ? "on (local Chrome or Edge)" : serverless() ? "on (built-in Chrome)" : "on") : "off (set BROWSER_PATH)"}</p>
+          <p>Password reset emails: {emailEnabled() ? "on" : "off (add RESEND_API_KEY and EMAIL_FROM)"}</p>
+          <p>Google sign-in: {process.env.GOOGLE_CLIENT_ID ? "on" : "off (add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)"}</p>
+          <p>Posting from Presence: {zernioEnabled() ? `on · publisher ${publisherStatus().running ? "running" : "not started"}${publisherStatus().lastRun ? `, last run ${new Date(publisherStatus().lastRun!).toLocaleTimeString()}` : ""}` : "off (add ZERNIO_API_KEY)"}</p>
+        </div>
+      </details>
     </>
   );
 }

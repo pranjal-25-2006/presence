@@ -5,7 +5,8 @@ import { db, schema } from "@/db";
 import { COVER_SIZE, coverHtml, frameDataUri } from "@/lib/cover";
 import { ASPECT_DIR } from "@/lib/jobs";
 import { renderHtmlPng } from "@/lib/render";
-import { apiUser, bad, loadBrain, projectDir, recordUsage, unauthorized, userFileDataUri } from "@/lib/server";
+import { userFileDataUri } from "@/lib/files";
+import { apiUser, bad, loadBrain, projectDir, recordUsage, unauthorized } from "@/lib/server";
 
 // GET ?clip=1&aspect=9:16|4:5|1:1|16:9&title=…  -> a cover / thumbnail PNG for that clip
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -43,7 +44,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { brain } = await loadBrain(me);
   try {
     const frame = await frameDataUri(frameFile, t, w, h);
-    const png = await renderHtmlPng(coverHtml({ frame, title, kit: brain.kit, aspect, headshot: userFileDataUri(me.id, brain.kit.headshot) }), w, h);
+    const png = await renderHtmlPng(coverHtml({ frame, title, kit: brain.kit, aspect, headshot: await userFileDataUri(me.id, brain.kit.headshot) }), w, h);
     await recordUsage(me.id, "render", "cover", { costUsd: 0.001 });
     const name = `${p.name.replace(/[^\w -]/g, "").slice(0, 40) || "cover"}-${ASPECT_DIR(aspect)}.png`;
     return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png", "Content-Disposition": `${u.searchParams.has("download") ? "attachment" : "inline"}; filename="${name}"`, "Cache-Control": "no-store" } });

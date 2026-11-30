@@ -7,7 +7,7 @@ import type { Slide } from "@/db/schema";
 import { aiCarouselEdit, aiEnabled, aiIdeas, aiRewrite, aiVideoEdit } from "@/lib/ai";
 import { BrainData, IDEA_TYPES, isoWeek, lintDraft } from "@/lib/brain";
 import { POST_TIMES } from "@/lib/client";
-import { readEdits, startEdit } from "@/lib/jobs";
+import { videoEdits, videoStartEdit } from "@/lib/video";
 import { canAutoPost, defaultTargets } from "@/lib/publish";
 import { Me, PlanId, saveBrain } from "@/lib/server";
 import { templateIdeas } from "@/lib/templates";
@@ -33,7 +33,7 @@ export async function saveIdeas(userId: string, ideas: IdeaIn[], source: string)
 export async function generateIdeas(me: Me, brain: BrainData, focus = "", extra = "") {
   if (!aiEnabled()) {
     if (!brain.pillars.length && !brain.opinions.length && !brain.wins.length && !brain.story) {
-      throw new ActionError("Add a few topics, opinions or wins to your Brand Brain first: ideas are built from them.");
+      throw new ActionError("Add a few topics, opinions or wins to your brand profile first: ideas are built from them.");
     }
     let seeds = templateIdeas(brain, 12);
     if (focus) {
@@ -76,7 +76,7 @@ export async function editDraft(me: Me, brain: BrainData, draftId: string, instr
 
   // carousels: edit the slides themselves when the instruction is about slides
   if (d.kind === "carousel" && /\b(slide|slides|cover|swipe|carousel)\b/i.test(ins)) {
-    if (!aiEnabled()) throw new ActionError("Editing slides in plain words needs AI (add ANTHROPIC_API_KEY). You can still edit each slide's text directly.", 503);
+    if (!aiEnabled()) throw new ActionError("Changing slides by describing it needs AI writing, which isn't switched on yet. You can still edit each slide's text directly.", 503);
     const r = await aiCarouselEdit(me.id, brain, d.data.slides ?? [], ins);
     const slides: Slide[] = r.slides.map((s) => ({ ...s, kicker: s.kicker ?? "" }));
     await db.update(schema.draft).set({ data: { ...data, slides }, updatedAt: new Date() }).where(eq(schema.draft.id, d.id));
@@ -84,11 +84,11 @@ export async function editDraft(me: Me, brain: BrainData, draftId: string, instr
   }
   let r = ruleEdit(d.body, ins);
   if (!r) {
-    if (!aiEnabled()) throw new ActionError(`"${ins}" needs AI. Connect AI (ANTHROPIC_API_KEY) for plain-words edits. Without it Pip can still: remove hashtags, remove emoji, remove em dashes, add line breaks.`, 503);
+    if (!aiEnabled()) throw new ActionError(`"${ins}" needs AI writing, which isn't switched on yet. Pip can still: remove hashtags, remove emoji, remove em dashes, add line breaks.`, 503);
     r = await aiRewrite(me.id, brain, d.kind, d.body, ins);
   }
   const keep = (data.flags ?? []).filter((f) => f.startsWith("Confirm:"));
-  data.flags = [...new Set([...keep, ...lintDraft(r.body, brain, sourceOf(d))])];
+  data.flags = [...new Set([...keep, ...lintDraft(r.body, brain, await sourceOf(d))])];
   await db.update(schema.draft).set({ body: r.body, data, updatedAt: new Date() }).where(eq(schema.draft.id, d.id));
   return { body: r.body, note: r.note, flags: data.flags };
 }
@@ -101,7 +101,7 @@ export async function editVideo(me: Me, brain: BrainData, projectId: string, cli
   const file = `clip_${String(clipNumber).padStart(2, "0")}.mp4`;
   const c = await db.query.clip.findFirst({ where: and(eq(schema.clip.projectId, projectId), eq(schema.clip.file, file)) });
   if (!c) throw new ActionError("Clip not found", 404);
-  if (readEdits(projectId)[file]?.state === "running") throw new ActionError("This clip is already being edited.", 409);
+  if ((await videoEdits(projectId))[file]?.state === "running") throw new ActionError("This clip is already being edited.", 409);
   if (Object.values(p.formats).includes("running")) throw new ActionError("Other formats are still rendering. Try again in a moment.", 409);
   const msg = message.trim().slice(0, 500);
   if (!msg) throw new ActionError("Tell the editor what to change.");
@@ -116,7 +116,7 @@ export async function editVideo(me: Me, brain: BrainData, projectId: string, cli
       reply = r.reply;
     } catch { /* fall back to the rules */ }
   }
-  await startEdit(projectId, clipNumber, commands);
+  await videoStartEdit(projectId, clipNumber, commands);
   return { commands, reply };
 }
 

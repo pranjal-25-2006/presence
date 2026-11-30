@@ -1,24 +1,25 @@
 // Files attached in a prompt box (documents and images; videos go straight into a video project).
-// Stored per user with the text pulled out once, so Pip can write from them, mine ideas, learn the
-// user's voice or answer questions about them.
+// Kept in the database with the text pulled out once (see src/lib/files.ts), so Pip can write from
+// them, mine ideas, learn the user's voice or answer questions about them on any server.
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import zlib from "node:zlib";
-import { userDir } from "@/lib/server";
+import { getFile, MAX_UPLOAD, putFile } from "@/lib/files";
 
 const run = promisify(execFile);
-export const MAX_ATTACHMENT = 20 * 1024 * 1024;
+export const MAX_ATTACHMENT = MAX_UPLOAD;
 
 export type Attachment = { id: string; name: string; kind: "doc" | "image"; mime: string; ext: string; size: number; chars: number; created: number };
-export type LoadedAttachment = Attachment & { text: string; file: string };
+export type LoadedAttachment = Attachment & { text: string; data?: Buffer };
 
 const IMAGE: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
 const DOC = new Set(["txt", "md", "markdown", "csv", "tsv", "json", "html", "htm", "pdf", "docx", "rtf", "srt", "vtt"]);
 
-const dir = (userId: string) => path.join(userDir(userId), "attachments");
+const at = (name: string) => `attachments/${name}`;
 
 /** What kind of attachment a file name is, or null when unsupported. */
 export function kindOf(name: string): "doc" | "image" | null {
@@ -50,20 +51,37 @@ function docxText(buf: Buffer): string {
   throw new Error("No text found in this Word file.");
 }
 
-async function extract(file: string, ext: string, buf: Buffer): Promise<string> {
-  if (ext === "pdf") {
-    // poppler's pdftotext: PDFTOTEXT in .env.local, else on the PATH (apt install poppler-utils on Linux)
+/** PDF text: poppler's pdftotext when the server has it (PDFTOTEXT or on the PATH), else a built-in reader (unpdf). */
+async function pdfText(buf: Buffer): Promise<string> {
+  const tmp = path.join(os.tmpdir(), `presence-${randomUUID()}.pdf`);
+  fs.writeFileSync(tmp, buf);
+  try {
     for (const bin of [process.env.PDFTOTEXT, "pdftotext", "C:/Program Files/Git/mingw64/bin/pdftotext.exe"].filter(Boolean) as string[]) {
       try {
-        const { stdout } = await run(bin, ["-layout", "-enc", "UTF-8", file, "-"], { timeout: 60000, maxBuffer: 32 * 1024 * 1024 });
-        if (stdout.trim()) return stdout;
-        throw new Error("Couldn't find text in this PDF (it may be scanned images). Paste the text instead.");
+        const { stdout } = await run(bin, ["-layout", "-enc", "UTF-8", tmp, "-"], { timeout: 60000, maxBuffer: 32 * 1024 * 1024 });
+        return stdout;
       } catch (e) {
         if ((e as NodeJS.ErrnoException).code === "ENOENT") continue;
-        throw e instanceof Error && e.message.startsWith("Couldn't") ? e : new Error("Couldn't read this PDF. Paste the text instead.");
+        throw new Error("Couldn't read this PDF. Paste the text instead.");
       }
     }
-    throw new Error("Reading PDFs needs pdftotext on the server (set PDFTOTEXT in .env.local). Paste the text instead.");
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+  try {
+    const { extractText, getDocumentProxy } = await import("unpdf");
+    const { text } = await extractText(await getDocumentProxy(new Uint8Array(buf)), { mergePages: true });
+    return Array.isArray(text) ? text.join("\n") : text;
+  } catch {
+    throw new Error("Couldn't read this PDF. Paste the text instead.");
+  }
+}
+
+async function extract(ext: string, buf: Buffer): Promise<string> {
+  if (ext === "pdf") {
+    const t = await pdfText(buf);
+    if (!t.trim()) throw new Error("Couldn't find text in this PDF (it may be scanned images). Paste the text instead.");
+    return t;
   }
   if (ext === "docx") return docxText(buf);
   const s = buf.toString("utf8");
@@ -76,38 +94,38 @@ async function extract(file: string, ext: string, buf: Buffer): Promise<string> 
 export async function saveAttachment(userId: string, name: string, mime: string, data: Buffer): Promise<Attachment> {
   const kind = kindOf(name);
   if (!kind) throw new Error("Attach a document (PDF, Word, text, Markdown, CSV) or an image (PNG, JPG, WebP). Videos go into a new edit.");
-  if (data.length > MAX_ATTACHMENT) throw new Error("Files up to 20 MB.");
+  if (data.length > MAX_ATTACHMENT) throw new Error("That file is too big. Attach files under 4 MB, or paste the text instead.");
   const id = randomUUID();
   const ext = path.extname(name).slice(1).toLowerCase();
-  fs.mkdirSync(dir(userId), { recursive: true });
-  const file = path.join(dir(userId), `${id}.${ext}`);
-  fs.writeFileSync(file, data);
   let text = "";
   if (kind === "doc") {
-    try {
-      text = (await extract(file, ext, data)).replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-    } catch (e) {
-      fs.rmSync(file, { force: true });
-      throw e;
-    }
-    if (!text) { fs.rmSync(file, { force: true }); throw new Error("That file has no readable text."); }
-    fs.writeFileSync(path.join(dir(userId), `${id}.txt.cache`), text);
+    text = (await extract(ext, data)).replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    if (!text) throw new Error("That file has no readable text.");
+    // documents: only the text is needed later
+    await putFile(userId, at(`${id}.txt`), Buffer.from(text, "utf8"), "text/plain");
+  } else {
+    await putFile(userId, at(`${id}.${ext}`), data, IMAGE[ext] ?? mime);
   }
   const meta: Attachment = { id, name: name.slice(0, 120), kind, mime: IMAGE[ext] ?? mime ?? "application/octet-stream", ext, size: data.length, chars: text.length, created: Date.now() };
-  fs.writeFileSync(path.join(dir(userId), `${id}.json`), JSON.stringify(meta));
+  await putFile(userId, at(`${id}.json`), Buffer.from(JSON.stringify(meta)), "application/json");
   return meta;
 }
 
-export function loadAttachments(userId: string, ids: unknown): LoadedAttachment[] {
+export async function loadAttachments(userId: string, ids: unknown): Promise<LoadedAttachment[]> {
   if (!Array.isArray(ids)) return [];
   const out: LoadedAttachment[] = [];
   for (const id of ids.slice(0, 6)) {
     if (typeof id !== "string" || !/^[0-9a-f-]{36}$/.test(id)) continue;
-    const metaFile = path.join(dir(userId), `${id}.json`);
-    if (!fs.existsSync(metaFile)) continue;
-    const meta = JSON.parse(fs.readFileSync(metaFile, "utf8")) as Attachment;
-    const cache = path.join(dir(userId), `${id}.txt.cache`);
-    out.push({ ...meta, file: path.join(dir(userId), `${id}.${meta.ext}`), text: fs.existsSync(cache) ? fs.readFileSync(cache, "utf8") : "" });
+    const m = await getFile(userId, at(`${id}.json`));
+    if (!m) continue;
+    const meta = JSON.parse(m.data.toString("utf8")) as Attachment;
+    if (meta.kind === "doc") {
+      const t = await getFile(userId, at(`${id}.txt`)) ?? await getFile(userId, at(`${id}.txt.cache`));
+      out.push({ ...meta, text: t ? t.data.toString("utf8") : "" });
+    } else {
+      const img = await getFile(userId, at(`${id}.${meta.ext}`));
+      if (img) out.push({ ...meta, text: "", data: img.data });
+    }
   }
   return out;
 }

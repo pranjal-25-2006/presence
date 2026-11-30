@@ -17,7 +17,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!p) return bad("Video not found", 404);
   const rows = await db.select().from(schema.clip).where(eq(schema.clip.projectId, p.id)).orderBy(asc(schema.clip.idx));
   // each clip's hook score (rules about the opening, not a view prediction)
-  const clips = p.status === "done" ? rows.map((c) => ({ ...c, score: hookScore(clipTranscript(p.id, c.idx + 1), c.seconds, c.hook) })) : rows;
+  const clips = p.status === "done" ? await Promise.all(rows.map(async (c) => ({ ...c, score: hookScore(await clipTranscript(p.id, c.idx + 1), c.seconds, c.hook) }))) : rows;
   return Response.json({ project: p, live: readStatus(p.id), clips, edits: readEdits(p.id) });
 }
 

@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
@@ -86,20 +85,4 @@ export async function recordUsage(userId: string, kind: string, detail = "", ext
     tokensIn: extra.tokensIn ?? 0, tokensOut: extra.tokensOut ?? 0,
     costUsd: extra.costUsd ?? (UNIT_COST_USD as Record<string, number>)[kind] ?? 0,
   });
-}
-
-// ------------------------------------------------------------- user media (headshot, logo)
-export function saveUserFile(userId: string, name: string, data: Buffer) {
-  const dir = userDir(userId);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, name), data);
-}
-
-export function userFileDataUri(userId: string, name?: string) {
-  if (!name) return undefined;
-  const f = path.join(userDir(userId), name);
-  if (!fs.existsSync(f)) return undefined;
-  const ext = path.extname(name).slice(1).toLowerCase();
-  const mime = ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "webp" ? "image/webp" : ext === "svg" ? "image/svg+xml" : "image/png";
-  return `data:${mime};base64,${fs.readFileSync(f).toString("base64")}`;
 }

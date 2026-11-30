@@ -1,6 +1,6 @@
-import { apiUser, bad, loadBrain, saveBrain, saveUserFile, unauthorized } from "@/lib/server";
+import { MAX_UPLOAD, putFile } from "@/lib/files";
+import { apiUser, bad, loadBrain, saveBrain, unauthorized } from "@/lib/server";
 
-const MAX = 8 * 1024 * 1024;
 const TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg" };
 
 // PUT /api/brain/media?kind=headshot|logo with the image as the body
@@ -12,9 +12,9 @@ export async function PUT(req: Request) {
   const ext = TYPES[req.headers.get("content-type") ?? ""];
   if (!ext) return bad("Use a PNG, JPG, WebP or SVG image.");
   const data = Buffer.from(await req.arrayBuffer());
-  if (data.length > MAX) return bad("Images up to 8 MB.", 413);
+  if (data.length > MAX_UPLOAD) return bad("That image is too big. Use one under 4 MB.", 413);
   const name = `${kind}-${Date.now()}.${ext}`;
-  saveUserFile(me.id, name, data);
+  await putFile(me.id, name, data, req.headers.get("content-type") ?? "image/png");
   const { brain } = await loadBrain(me);
   brain.kit[kind] = name;
   await saveBrain(me, brain);

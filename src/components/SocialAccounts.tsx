@@ -43,7 +43,7 @@ export default function SocialAccounts() {
 
   if (!s) return <p className="text-sm text-muted">Loading…</p>;
   if (!s.enabled) {
-    return <Connect what="the posting service (Zernio)">Add ZERNIO_API_KEY to .env.local and restart. Then connect LinkedIn, Instagram, X, YouTube and more here, and Presence posts for you and pulls in results.</Connect>;
+    return <Connect what="your social accounts">Posting from Presence isn't switched on for this site yet. Once it is, you connect LinkedIn, Instagram, X, YouTube and more here, and Presence posts for you and brings back the results.</Connect>;
   }
   const active = s.accounts.filter((a) => a.active);
   return (

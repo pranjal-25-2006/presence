@@ -4,6 +4,8 @@ import { PublishError, publishDraft, refreshPublish, syncAnalytics } from "@/lib
 import { apiUser, bad, unauthorized } from "@/lib/server";
 
 // POST { action: "now" | "refresh" | "analytics" }
+export const maxDuration = 300;
+
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const me = await apiUser();
   if (!me) return unauthorized();

@@ -89,6 +89,11 @@ create index if not exists draft_user on draft(user_id);
 create index if not exists draft_due on draft(status, scheduled_at);
 create index if not exists idea_user on idea(user_id, week);
 create index if not exists usage_user on usage(user_id, month);
+create table if not exists stored_file (
+  key text primary key, user_id text not null references "user"(id) on delete cascade,
+  mime text not null default 'application/octet-stream', size integer not null default 0, data bytea not null,
+  created_at timestamp not null default now());
+create index if not exists stored_file_user on stored_file(user_id);
 `;
 
 type DB = ReturnType<typeof drizzle<typeof schema>>;

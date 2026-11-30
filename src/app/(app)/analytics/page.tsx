@@ -32,7 +32,7 @@ export default async function Analytics() {
   const ai = usage.ai;
   return (
     <>
-      <PageHead kicker="Analytics" title={<>What&apos;s <span className="serif normal-case text-accent">working</span></>} />
+      <PageHead kicker="Results" title={<>What&apos;s <span className="serif normal-case text-accent">working</span></>} hint="How your posts did, so next week's ideas lean into what works." />
       <div className="grid gap-3 sm:grid-cols-4" data-pip="analytics">
         {[["Streak", `${ins.streak} wk`], ["Posted", posted.length], ["With results", ins.measured], ["You edit", ins.editRate === null ? "—" : `${Math.round(ins.editRate * 100)}%`]].map(([k, v]) => (
           <div key={k} className="card p-5"><p className="tag mb-2">{k}</p><p className="display text-4xl">{v}</p></div>
@@ -61,7 +61,7 @@ export default async function Analytics() {
           <h2 className="mb-3 font-semibold">Platform analytics</h2>
           {zernioEnabled() ? (
             <p className="text-sm text-muted">Posts published from Presence pull impressions, likes, comments and shares automatically every 6 hours for 30 days. {ins.drafts.filter((d) => d.data.metrics?.source === "zernio").length} posts synced so far. Posts you made by hand still take numbers you type in.</p>
-          ) : <Connect what="the posting service (Zernio)">Add ZERNIO_API_KEY and connect your accounts in Brand Brain. Results then come in by themselves. Until then, numbers you enter by hand power the learning loop.</Connect>}
+          ) : <Connect what="your social accounts">Once your accounts are connected in My brand, results come in by themselves. Until then, type in the numbers by hand and Pip still learns from them.</Connect>}
         </section>
         <section className="card p-5">
           <h2 className="mb-3 font-semibold">Weekly report email</h2>

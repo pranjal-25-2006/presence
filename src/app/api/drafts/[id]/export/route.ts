@@ -5,6 +5,8 @@ import { zip } from "@/lib/zip";
 import { apiUser, bad, loadBrain, recordUsage, unauthorized } from "@/lib/server";
 
 // GET ?format=pdf | zip | png[&slide=N] -> carousel PDF (LinkedIn), PNG set (Instagram), or one image
+export const maxDuration = 300;
+
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const me = await apiUser();
   if (!me) return unauthorized();

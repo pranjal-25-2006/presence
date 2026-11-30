@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { aiEnabled, aiQuotes } from "@/lib/ai";
-import { transcriptText } from "@/lib/jobs";
+import { videoTranscript } from "@/lib/video";
 import { apiUser, bad, loadBrain, unauthorized } from "@/lib/server";
 import { pickQuotes } from "@/lib/templates";
 
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   }
   if (b.projectId) {
     const p = await db.query.project.findFirst({ where: and(eq(schema.project.id, String(b.projectId)), eq(schema.project.userId, me.id)) });
-    text = p ? transcriptText(p.id) : "";
+    text = p ? await videoTranscript(p.id) : "";
   }
   if (text.trim().length < 30) return bad("Not enough text to pull a quote from.");
   const local = pickQuotes(text);

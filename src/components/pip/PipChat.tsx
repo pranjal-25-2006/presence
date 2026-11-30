@@ -205,9 +205,9 @@ export default function PipChat({ firstName, ai }: { firstName: string; ai: bool
           <div className="chat-empty">
             <div className="mx-auto h-40 w-40 sm:h-48 sm:w-48"><Pip3D state="wave" className="h-full w-full" label="Pip waving hello" /></div>
             <h1 className="display mt-2 text-center text-4xl sm:text-5xl">{greet}, {firstName}. <span className="serif normal-case text-accent">What&apos;s up?</span></h1>
-            <p className="mx-auto mt-3 max-w-md text-center text-muted">Ask me anything about your brand, content or videos, or tell me what to make. I know your Brand Brain.</p>
+            <p className="mx-auto mt-3 max-w-md text-center text-muted">Ask me anything about your brand, content or videos, or tell me what to make. I know your brand profile.</p>
             <div className="mx-auto mt-7 max-w-2xl">{composer(true)}</div>
-            {!ai && <p className="note mx-auto mt-5 max-w-lg text-center">Open questions need AI (add ANTHROPIC_API_KEY). I can already write, edit, schedule and start videos when you ask.</p>}
+            {!ai && <p className="note mx-auto mt-5 max-w-lg text-center">Open questions need AI writing, which isn't switched on yet. I can already write, edit, schedule and start videos when you ask.</p>}
             <div className="mx-auto mt-8 grid max-w-2xl gap-2.5 sm:grid-cols-2">
               {STARTERS.map((s) => (
                 <button key={s.text} className="starter" onClick={() => send(s.text)}><Iconify icon={s.icon} className="h-5 w-5 flex-none text-[var(--accent-2)]" /><span>{s.text}</span></button>

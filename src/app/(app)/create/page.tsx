@@ -14,7 +14,7 @@ export default async function CreateIndex() {
   const drafts = await db.select().from(schema.draft).where(eq(schema.draft.userId, me.id)).orderBy(desc(schema.draft.updatedAt));
   return (
     <>
-      <PageHead kicker="Create" title={<>Your <span className="serif normal-case text-accent">drafts</span></>} />
+      <PageHead kicker="My posts" title={<>Your <span className="serif normal-case text-accent">posts</span></>} hint="Start a new post below, or open one to edit it. Nothing goes online until you say so." />
       <div data-pip="new-draft"><NewDraft pillars={brain.pillars} /></div>
       {drafts.length === 0 ? (
         <p className="note mt-8">Nothing yet. <Link href="/ideas" className="underline">Pick an idea</Link> or start from scratch above.</p>

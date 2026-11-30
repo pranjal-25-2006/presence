@@ -4,6 +4,7 @@ import { SLIDE_SIZE, type SlideAspect } from "@/lib/slides";
 
 // Renders slide HTML to PNG/PDF with a headless browser. Uses an installed Edge or Chrome
 // (no browser download needed); set BROWSER_PATH to point at a specific executable.
+// On Vercel (no Chrome installed) it uses @sparticuz/chromium, a Chromium built for serverless.
 const CANDIDATES = [
   process.env.BROWSER_PATH,
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
@@ -19,13 +20,26 @@ export function browserPath() {
   return CANDIDATES.find((p) => fs.existsSync(p));
 }
 
+/** True when exports can run here: a local Chrome/Edge, or the serverless Chromium on Vercel. */
+export const rendererReady = () => !!browserPath() || serverless();
+export const serverless = () => !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
+async function launchOptions() {
+  const executablePath = browserPath();
+  if (executablePath) return { executablePath, headless: true };
+  if (serverless()) {
+    const chromium = (await import("@sparticuz/chromium")).default;
+    return { executablePath: await chromium.executablePath(), args: chromium.args, headless: true };
+  }
+  throw new Error("Exporting images and PDFs isn't available on this server yet.");
+}
+
 async function browser() {
   if (!g.__presenceBrowser) {
-    const executablePath = browserPath();
-    if (!executablePath) throw new Error("No Chrome or Edge found for rendering. Install one or set BROWSER_PATH.");
+    const opts = await launchOptions();
     // loaded at runtime, never bundled (it drives a real browser)
     const { chromium } = (await import(/* webpackIgnore: true */ "playwright-core")) as typeof import("playwright-core");
-    g.__presenceBrowser = chromium.launch({ executablePath, headless: true });
+    g.__presenceBrowser = chromium.launch(opts);
     g.__presenceBrowser.catch(() => { g.__presenceBrowser = undefined; });
   }
   const b = await g.__presenceBrowser;

@@ -7,29 +7,44 @@ import { Logo } from "./ui";
 
 type Step = { id: string; q: string; why: string; render: (b: BrainData, set: (p: Patch) => void) => React.ReactNode; done: (b: BrainData) => boolean };
 
+const TOPIC_IDEAS = ["Lessons from my work", "Tips for my customers", "My industry", "Behind the scenes", "Leadership", "Career growth", "Hiring and teams", "Money and business"];
+
+/** The first visit asks only these three; the rest makes posts sound more like you and is optional. */
+const QUICK = ["you", "work", "pillars"];
+
 const STEPS: Step[] = [
-  { id: "you", q: "First, who are you on camera and on the page?", why: "Goes on your lower-thirds, carousels and quote cards.",
+  { id: "you", q: "First, what's your name?", why: "It goes on your posts, slides and videos.",
     done: (b) => !!b.kit.name,
     render: (b, set) => (
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="lab">Your name<input className="field" autoFocus value={b.kit.name} onChange={(e) => set({ kit: { name: e.target.value } })} /></label>
-        <label className="lab">Title<input className="field" placeholder="Founder, Acme" value={b.kit.title} onChange={(e) => set({ kit: { title: e.target.value } })} /></label>
-        <label className="lab sm:col-span-2">Handle (optional)<input className="field" placeholder="@you" value={b.kit.handle} onChange={(e) => set({ kit: { handle: e.target.value } })} /></label>
+        <label className="lab">What you do, in a few words (optional)<input className="field" placeholder="Founder, Acme" value={b.kit.title} onChange={(e) => set({ kit: { title: e.target.value } })} /></label>
       </div>
     ) },
-  { id: "work", q: "What do you do, and who do you want to reach?", why: "So every idea is for the right people.",
+  { id: "work", q: "What do you do, and who should see your posts?", why: "So every idea is written for the right people.",
     done: (b) => !!b.role && !!b.audience,
     render: (b, set) => (
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="lab">Your role<input className="field" placeholder="Founder & CEO" value={b.role} onChange={(e) => set({ role: e.target.value })} /></label>
-        <label className="lab">Company<input className="field" value={b.company} onChange={(e) => set({ company: e.target.value })} /></label>
-        <label className="lab sm:col-span-2">Your audience<input className="field" placeholder="Early-stage founders in India hiring their first team" value={b.audience} onChange={(e) => set({ audience: e.target.value })} /></label>
-        <label className="lab sm:col-span-2">What do you want from posting? (optional)<input className="field" placeholder="Inbound clients, hiring, fundraising, a new job…" value={b.goals} onChange={(e) => set({ goals: e.target.value })} /></label>
+        <label className="lab">Your job<input className="field" placeholder="e.g. Founder, doctor, sales manager" value={b.role} onChange={(e) => set({ role: e.target.value })} /></label>
+        <label className="lab">Company (optional)<input className="field" value={b.company} onChange={(e) => set({ company: e.target.value })} /></label>
+        <label className="lab sm:col-span-2">Who should see your posts?<input className="field" placeholder="e.g. Small business owners in India" value={b.audience} onChange={(e) => set({ audience: e.target.value })} /></label>
       </div>
     ) },
-  { id: "pillars", q: "Which 3–5 topics do you want to be known for?", why: "Your content pillars. Every idea maps to one.",
-    done: (b) => b.pillars.length >= 3,
-    render: (b, set) => <ListInput value={b.pillars} max={5} onChange={(v) => set({ pillars: v })} placeholder="e.g. Hiring your first 10 people (press Enter)" /> },
+  { id: "pillars", q: "What do you want to post about?", why: "Pick or type 1 to 5 topics. You can change them any time.",
+    done: (b) => b.pillars.length >= 1,
+    render: (b, set) => (
+      <div className="grid gap-4">
+        <ListInput value={b.pillars} max={5} onChange={(v) => set({ pillars: v })} placeholder="Type a topic and press Enter" />
+        <div>
+          <p className="mb-2 text-sm text-muted">Or tap to add:</p>
+          <div className="flex flex-wrap gap-2">
+            {TOPIC_IDEAS.filter((t) => !b.pillars.includes(t)).map((t) => (
+              <button key={t} type="button" className="chip hover:border-accent" disabled={b.pillars.length >= 5} onClick={() => set({ pillars: [...b.pillars, t] })}>+ {t}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+    ) },
   { id: "opinions", q: "What do you believe that most people in your field don't?", why: "Opinions and hot takes make the best posts. One line each is enough.",
     done: (b) => b.opinions.length >= 1,
     render: (b, set) => <ListInput value={b.opinions} onChange={(v) => set({ opinions: v })} placeholder="e.g. Cold email still beats LinkedIn DMs" /> },
@@ -58,15 +73,16 @@ const STEPS: Step[] = [
     render: (b, set) => <KitFields kit={b.kit} onChange={(k) => set({ kit: k })} /> },
 ];
 
-export default function Onboarding({ initial }: { initial: BrainData }) {
+export default function Onboarding({ initial, more = false }: { initial: BrainData; more?: boolean }) {
   const router = useRouter();
+  const list = STEPS.filter((s) => QUICK.includes(s.id) !== more);
   const [b, setB] = useState(initial);
-  const [i, setI] = useState(Math.min(initial.step, STEPS.length - 1));
+  const [i, setI] = useState(more ? 0 : Math.min(initial.step, list.length - 1));
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
   const pending = useRef<Patch>({});
   const top = useRef<HTMLDivElement>(null);
-  const step = STEPS[i];
+  const step = list[i];
 
   const set = (p: Patch) => {
     pending.current = { ...pending.current, ...p, kit: { ...pending.current.kit, ...p.kit } };
@@ -79,12 +95,12 @@ export default function Onboarding({ initial }: { initial: BrainData }) {
     setSaving(true);
     setErr("");
     try {
-      const patch: Patch = { ...pending.current, kit: { ...b.kit }, step: to };
+      const patch: Patch = { ...pending.current, kit: { ...b.kit }, ...(more ? {} : { step: to }) };
       if (finish) patch.onboarded = true;
       const r = await saveBrainPatch(patch);
       pending.current = {};
       setB(r.brain);
-      if (finish) { router.push("/ideas?first=1"); router.refresh(); return; }
+      if (finish) { router.push(more ? "/brain?saved=1" : "/ideas?first=1"); router.refresh(); return; }
       setI(to);
       top.current?.scrollIntoView({ behavior: "smooth" });
     } catch (e) {
@@ -95,16 +111,16 @@ export default function Onboarding({ initial }: { initial: BrainData }) {
   }
 
   useEffect(() => { top.current?.focus(); }, [i]);
-  const last = i === STEPS.length - 1;
+  const last = i === list.length - 1;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
       <div className="mb-8 flex items-center justify-between">
         <Logo />
-        <button className="text-sm text-muted hover:text-text" onClick={() => go(i, true)}>Skip setup for now</button>
+        <button className="text-sm text-muted hover:text-text" onClick={() => go(i, true)}>{more ? "Finish later" : "Skip for now"}</button>
       </div>
-      <div className="bar mb-2"><i style={{ transform: `scaleX(${(i + 1) / STEPS.length})` }} /></div>
-      <p className="tag mb-10">Brand Brain · {i + 1} of {STEPS.length}</p>
+      <div className="bar mb-2"><i style={{ transform: `scaleX(${(i + 1) / list.length})` }} /></div>
+      <p className="tag mb-10">{more ? "Optional: sound more like you" : "Quick setup"} · {i + 1} of {list.length}</p>
 
       <div ref={top} tabIndex={-1} className="fadeup outline-none" key={step.id}>
         <div className="mb-6 flex gap-3">
@@ -128,7 +144,7 @@ export default function Onboarding({ initial }: { initial: BrainData }) {
         <button className="btn btn-ghost" disabled={i === 0 || saving} onClick={() => go(i - 1)}>Back</button>
         <div className="flex gap-2">
           {!step.done(b) && !last && <button className="btn btn-ghost" disabled={saving} onClick={() => go(i + 1)}>Skip</button>}
-          {last ? <button className="btn btn-accent" disabled={saving} onClick={() => go(i, true)}>{saving ? "Saving…" : "Get my first ideas"}</button>
+          {last ? <button className="btn btn-accent" disabled={saving} onClick={() => go(i, true)}>{saving ? "Saving…" : more ? "Save" : "Show me my first ideas"}</button>
             : <button className="btn" disabled={saving} onClick={() => go(i + 1)}>{saving ? "Saving…" : "Next"}</button>}
         </div>
       </div>

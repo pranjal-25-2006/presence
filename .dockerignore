@@ -1,0 +1,10 @@
+node_modules
+.next
+.data
+storage
+.env*
+!.env.example
+engine/.venv
+engine/work*
+**/__pycache__
+.git
