@@ -68,6 +68,7 @@ export default async function Settings() {
           <p>Carousel images and PDFs: {rendererReady() ? (browserPath() ? "on (local Chrome or Edge)" : serverless() ? "on (built-in Chrome)" : "on") : "off (set BROWSER_PATH)"}</p>
           <p>Password reset emails: {emailEnabled() ? "on" : "off (add RESEND_API_KEY and EMAIL_FROM)"}</p>
           <p>Google sign-in: {process.env.GOOGLE_CLIENT_ID ? "on" : "off (add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)"}</p>
+          <p>Free Pro for listed emails: {(process.env.PRO_EMAILS ?? "").split(",").filter((e) => e.trim()).length || "none (add PRO_EMAILS)"}</p>
           <p>Posting from Presence: {zernioEnabled() ? `on · publisher ${publisherStatus().running ? "running" : "not started"}${publisherStatus().lastRun ? `, last run ${new Date(publisherStatus().lastRun!).toLocaleTimeString()}` : ""}` : "off (add ZERNIO_API_KEY)"}</p>
         </div>
       </details>

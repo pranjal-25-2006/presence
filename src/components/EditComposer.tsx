@@ -87,8 +87,11 @@ export default function EditComposer(p: {
   formats: string[]; setFormats: (f: string[]) => void;
   files: File[]; setFiles: (f: File[]) => void;
   reference: File | null; setReference: (f: File | null) => void;
-  go: { label: string; icon: string; disabled: boolean; onClick: () => void }; hint: string;
+  /** Send: edits the video in the box, or asks for one first. Works from the button and from Enter. */
+  onSend: () => void; ready: boolean; hint: string;
   onRecord: (() => void) | null;
+  /** Shown after Send with no video yet: the two ways to add one, right in the box. */
+  askVideo: boolean;
   progress: number | null; status: string; thinking: boolean;
 }) {
   const { tpl, plan } = p;
@@ -127,8 +130,21 @@ export default function EditComposer(p: {
 
       <textarea ref={area} rows={3} value={p.brief} placeholder={placeholder} aria-label="Describe the edit you want" disabled={busy}
         onChange={(e) => { p.setBrief(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${Math.min(224, Math.max(74, e.target.scrollHeight))}px`; }}
-        onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !p.go.disabled) p.go.onClick(); }} />
+        enterKeyHint="send"
+        onKeyDown={(e) => {
+          // Enter sends (the phone keyboard's Send key too); Shift+Enter adds a line
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!busy) p.onSend(); }
+        }} />
       {link && <p className="mx-2 mb-1 text-xs text-[var(--accent-2)]">Links can&apos;t be imported yet. Download the video and drop the file in this box.</p>}
+      {p.askVideo && p.files.length === 0 && !busy && (
+        <div className="c-ask" role="group" aria-label="Add your video">
+          <p className="text-sm">Now add the video {many ? "clips " : ""}you want edited.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-sm btn-accent" onClick={() => pick.current?.click()}><Iconify icon="solar:gallery-add-linear" className="h-4 w-4" />{many ? "Pick clips from my phone" : "Pick from my phone"}</button>
+            {p.onRecord && <button type="button" className="btn btn-sm btn-ghost" onClick={p.onRecord}><Iconify icon="solar:videocamera-record-linear" className="h-4 w-4" />Record now</button>}
+          </div>
+        </div>
+      )}
 
       <div className="composer-bar">
         <Menu label={<Iconify icon="solar:add-circle-linear" className="h-5 w-5" />} title="Add footage">
@@ -185,9 +201,14 @@ export default function EditComposer(p: {
 
         <div className="ml-auto flex items-center gap-2.5">
           {(p.status || p.hint) && <span className="hidden max-w-[16rem] text-right text-xs leading-snug text-muted sm:block" role="status">{p.status || p.hint}</span>}
-          <button type="button" className="c-go" disabled={p.go.disabled || busy} onClick={p.go.onClick}>
-            {p.thinking && !busy ? <span className="flex gap-1"><i className="pip-dot !bg-[var(--on-accent)]" /><i className="pip-dot !bg-[var(--on-accent)]" /><i className="pip-dot !bg-[var(--on-accent)]" /></span> : <Iconify icon={p.go.icon} className="h-[1.1rem] w-[1.1rem]" />}
-            {p.go.label}
+          {p.onRecord && (
+            <button type="button" className="c-icon c-rec" onClick={p.onRecord} disabled={busy} title="Record with your camera" aria-label="Record with your camera">
+              <Iconify icon="solar:videocamera-record-linear" className="h-5 w-5" />
+            </button>
+          )}
+          <button type="button" className={`c-go ${p.ready ? "" : "is-soft"}`} disabled={busy} onClick={p.onSend} aria-label="Edit video">
+            {p.thinking && !busy ? <span className="flex gap-1"><i className="pip-dot !bg-[var(--on-accent)]" /><i className="pip-dot !bg-[var(--on-accent)]" /><i className="pip-dot !bg-[var(--on-accent)]" /></span> : <Iconify icon="solar:arrow-up-linear" className="h-[1.1rem] w-[1.1rem]" />}
+            Edit
           </button>
         </div>
       </div>

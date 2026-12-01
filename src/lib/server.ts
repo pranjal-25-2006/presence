@@ -31,14 +31,24 @@ export async function apiUser(): Promise<Me | null> {
 export const unauthorized = () => Response.json({ error: "Not signed in" }, { status: 401 });
 export const bad = (error: string, status = 400) => Response.json({ error }, { status });
 
+/** Accounts listed in PRO_EMAILS (comma-separated) get Pro without paying: for the owner and testers while payments aren't connected. */
+const proByEmail = (email: string) => (process.env.PRO_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email.toLowerCase());
+
 export async function loadBrain(me: Me): Promise<{ brain: BrainData; plan: PlanId }> {
   const row = await db.query.brain.findFirst({ where: eq(schema.brain.userId, me.id) });
+  const pro = proByEmail(me.email);
   if (!row) {
     const brain = normalizeBrain(null, me.name);
-    await db.insert(schema.brain).values({ userId: me.id, data: brain }).onConflictDoNothing();
-    return { brain, plan: "free" };
+    await db.insert(schema.brain).values({ userId: me.id, data: brain, ...(pro ? { plan: "pro" } : {}) }).onConflictDoNothing();
+    return { brain, plan: pro ? "pro" : "free" };
   }
-  return { brain: normalizeBrain(row.data, me.name), plan: (row.plan as PlanId) || "free" };
+  let plan = (row.plan as PlanId) || "free";
+  if (pro && plan === "free") {
+    // saved, so background posting (which only sees the stored plan) treats this account as Pro too
+    await db.update(schema.brain).set({ plan: "pro" }).where(eq(schema.brain.userId, me.id));
+    plan = "pro";
+  }
+  return { brain: normalizeBrain(row.data, me.name), plan };
 }
 
 export async function saveBrain(me: Me, brain: BrainData) {

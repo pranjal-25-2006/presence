@@ -30,6 +30,8 @@ const PATHS: Record<string, string> = {
   drag: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
   mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
   sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
+  script: "M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4",
+  send: "M21 3 3 10.5l7 2.5 2.5 7zM10 13l11-10",
 };
 
 export function Icon({ name, className = "h-[18px] w-[18px]" }: { name: keyof typeof PATHS | string; className?: string }) {
@@ -61,5 +63,30 @@ export function Connect({ what, children }: { what: string; children?: React.Rea
       <p className="text-text"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-muted align-middle" />Connect {what} to enable this.</p>
       {children && <div className="mt-1.5 text-sm">{children}</div>}
     </div>
+  );
+}
+
+/** The four steps, in order: an idea, a script, a video (record, AI avatar or edit), then post to your socials. */
+export const FLOW = [
+  { href: "/ideas", n: 1, label: "Idea", sub: "Pick one", icon: "ideas" },
+  { href: "/create", n: 2, label: "Script", sub: "Or a post", icon: "script" },
+  { href: "/studio", n: 3, label: "Video", sub: "Record or edit", icon: "studio" },
+  { href: "/calendar", n: 4, label: "Post", sub: "To your socials", icon: "send" },
+] as const;
+
+export function FlowSteps({ at, className = "mb-6" }: { at?: 1 | 2 | 3 | 4; className?: string }) {
+  return (
+    <nav aria-label="How it works" className={className}>
+      <ol className="flow">
+        {FLOW.map((s) => (
+          <li key={s.n}>
+            <Link href={s.href} className={`flow-step ${at === s.n ? "is-on" : at && s.n < at ? "is-past" : ""}`} aria-current={at === s.n ? "step" : undefined}>
+              <span className="flow-n">{s.n}</span>
+              <span className="min-w-0"><span className="block font-semibold leading-tight">{s.label}</span><span className="block truncate text-[.68rem] text-muted">{s.sub}</span></span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }

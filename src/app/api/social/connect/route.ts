@@ -6,10 +6,11 @@ import { connectUrl, PLATFORMS, ZernioError } from "@/lib/zernio";
 export async function POST(req: Request) {
   const me = await apiUser();
   if (!me) return unauthorized();
-  const { platform } = await req.json().catch(() => ({}));
+  const { platform, back } = await req.json().catch(() => ({}));
+  const page = back === "/calendar" ? "/calendar" : "/brain";
   if (!(platform in PLATFORMS)) return bad("Unknown platform");
   try {
-    const url = await withProfile(me.id, me.name, (profileId) => connectUrl(platform, profileId, `${appUrl()}/brain?connected=${platform}#accounts`));
+    const url = await withProfile(me.id, me.name, (profileId) => connectUrl(platform, profileId, `${appUrl()}${page}?connected=${platform}#accounts`));
     return Response.json({ url });
   } catch (e) {
     const z = e instanceof ZernioError ? e : null;

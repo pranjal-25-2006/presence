@@ -20,7 +20,7 @@ export default function PublishPanel({ d, onChange }: { d: D; onChange: (p: { da
   if (!s) return null;
   if (!s.enabled) return <p className="text-xs text-muted">Posting straight from Presence isn't switched on yet. Copy the post and paste it into the app.</p>;
   const accounts = s.accounts.filter((a) => a.active);
-  if (!accounts.length) return <p className="text-xs text-muted"><Link href="/brain#accounts" className="underline">Connect your accounts</Link> to post from Presence.</p>;
+  if (!accounts.length) return <p className="text-xs text-muted"><Link href="/calendar#accounts" className="underline">Connect your accounts</Link> to post from Presence.</p>;
   if (!s.canAutoPost) return <p className="text-xs text-muted">Posting from Presence is on paid plans. <Link href="/settings" className="underline">Upgrade</Link></p>;
 
   const targets = d.data.targets ?? defaultTargets(d.kind, accounts);

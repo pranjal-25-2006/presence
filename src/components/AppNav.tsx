@@ -5,13 +5,13 @@ import { authClient } from "@/lib/auth-client";
 import { startTour } from "./pip/Spotlight";
 import { Icon, Logo } from "./ui";
 
-// Plain names. The first five are what most people use every week; the rest sit under "More".
+// Plain names, in the order the work goes: idea → script → video → post. The rest sit under "More".
 const ITEMS = [
   { href: "/home", label: "Home", short: "Home", icon: "home" },
-  { href: "/ideas", label: "Ideas", short: "Ideas", icon: "ideas" },
-  { href: "/create", label: "My posts", short: "Posts", icon: "create" },
-  { href: "/studio", label: "Make a video", short: "Video", icon: "studio" },
-  { href: "/calendar", label: "Calendar", short: "Calendar", icon: "calendar" },
+  { href: "/ideas", label: "1 · Ideas", short: "Ideas", icon: "ideas" },
+  { href: "/create", label: "2 · Scripts & posts", short: "Scripts", icon: "script" },
+  { href: "/studio", label: "3 · Make a video", short: "Video", icon: "studio" },
+  { href: "/calendar", label: "4 · Post & schedule", short: "Post", icon: "send" },
 ];
 const MORE = [
   { href: "/videos", label: "My videos", icon: "video" },
