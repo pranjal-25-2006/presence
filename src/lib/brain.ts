@@ -62,6 +62,7 @@ export type BrainData = {
   voice: Voice;
   consent?: { avatar?: { at: string; text: string } };
   autopilot?: { on: boolean; lastWeek?: string; lastRun?: string; lastNote?: string }; // weekly autopilot
+  reels?: { targets: string[]; remember: boolean }; // where finished reels go; remember = don't ask which socials again (approval is still asked)
 };
 
 export const DEFAULT_KIT: Kit = {

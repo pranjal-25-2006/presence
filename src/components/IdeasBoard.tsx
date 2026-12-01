@@ -1,47 +1,76 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { usePipDone } from "./pip/AskPip";
-import { FORMATS, IDEA_TYPES } from "@/lib/brain";
+import { IDEA_TYPES } from "@/lib/brain";
+import { Icon } from "./ui";
 
-type Idea = { id: string; title: string; hook: string; angle: string; pillar: string; type: string; format: string; source: string; status: string };
-const SOURCE: Record<string, string> = { brain: "From your Brain", ai: "AI", mined: "Mined from your content", performance: "Based on what worked", manual: "Yours" };
-const TURN = ["linkedin", "x", "thread", "instagram", "carousel", "video", "quote"];
+type Idea = { id: string; title: string; hook: string; angle: string; pillar: string; type: string; format: string; source: string; status: string; createdAt: string };
 
-export default function IdeasBoard({ pillars, ai, first, videos }: { pillars: string[]; ai: boolean; first: boolean; videos: { id: string; name: string }[] }) {
+// What an idea can become. Short video goes straight to the video editor with the prompt filled in.
+type Make = "video" | "text" | "carousel" | "image";
+const MAKE: { id: Make; label: string; icon: string }[] = [
+  { id: "video", label: "Short video", icon: "video" },
+  { id: "text", label: "Text post", icon: "script" },
+  { id: "carousel", label: "Carousel", icon: "layers" },
+  { id: "image", label: "Image post", icon: "image" },
+];
+const TEXT_KINDS: [string, string][] = [["linkedin", "LinkedIn"], ["x", "X"], ["thread", "X thread"], ["instagram", "Instagram"]];
+const pickFor = (format: string): Make => (format === "video" ? "video" : format === "carousel" ? "carousel" : format === "quote" ? "image" : "text");
+const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
+
+/** The prompt the video editor starts with, so the user can just tap Edit. */
+function reelBrief(i: { hook: string; title: string }) {
+  const about = (i.hook || i.title).replace(/\s+/g, " ").trim().replace(/[.!?]*$/, "");
+  return `A short reel: ${about}. Cut the pauses and mistakes, add bold captions, keep it fast and punchy.`.slice(0, 500);
+}
+
+export default function IdeasBoard({ ai, first, videos }: { ai: boolean; first: boolean; videos: { id: string; name: string }[] }) {
   const router = useRouter();
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
-  const [pillar, setPillar] = useState("");
   const [mineOpen, setMineOpen] = useState(false);
   const [mineText, setMineText] = useState("");
   const [mineVideo, setMineVideo] = useState("");
-  const [addTitle, setAddTitle] = useState("");
+  const [own, setOwn] = useState("");
+  const [fresh, setFresh] = useState("");
+  const daily = useRef(false);
 
-  const load = async () => setIdeas((await api<{ ideas: Idea[] }>("/api/ideas")).ideas);
-  useEffect(() => { void load(); }, []);
+  const load = async () => { const xs = (await api<{ ideas: Idea[] }>("/api/ideas")).ideas; setIdeas(xs); return xs; };
   usePipDone((r) => { if (r.intent === "ideas") void load(); });
 
-  async function generate() {
-    setBusy("gen"); setErr("");
-    try { await api("/api/ideas", { body: { action: "generate" } }); await load(); } catch (e) { setErr((e as Error).message); }
+  async function generate(kind: "more" | "daily" | "first") {
+    setBusy(kind === "more" ? "gen" : "daily"); setErr("");
+    // the automatic daily set fails quietly (the empty state already says what to do); a tap shows why
+    try { await api("/api/ideas", { body: { action: "generate", ...(kind === "daily" ? { daily: true } : {}) } }); await load(); } catch (e) { if (kind !== "daily") setErr((e as Error).message); }
     setBusy("");
   }
+  // fresh ideas every day: the first visit of the day asks Pip for a small new set
   useEffect(() => {
-    if (first && ideas && ideas.length === 0 && busy === "") void generate();
+    void (async () => {
+      const xs = await load().catch(() => [] as Idea[]);
+      if (daily.current) return;
+      daily.current = true;
+      if (first && xs.length === 0) return void generate("first");
+      if (!xs.some((x) => x.source !== "manual" && isToday(x.createdAt))) void generate("daily");
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [first, ideas]);
+  }, []);
 
-  async function turn(idea: Idea, kind: string) {
-    if (kind === "video") {
-      setBusy(idea.id); setErr("");
-      try { const { id } = await api<{ id: string }>("/api/drafts", { body: { kind: "script", ideaId: idea.id } }); router.push(`/create/${id}`); } catch (e) { setErr((e as Error).message); setBusy(""); }
-      return;
-    }
-    setBusy(idea.id); setErr("");
-    try { const { id } = await api<{ id: string }>("/api/drafts", { body: { kind, ideaId: idea.id } }); router.push(`/create/${id}`); } catch (e) { setErr((e as Error).message); setBusy(""); }
+  async function make(idea: Idea, kind: string) {
+    setBusy(`${idea.id}:${kind}`); setErr("");
+    try {
+      if (kind === "video") {
+        // the script goes on the teleprompter; the idea becomes the edit prompt, ready to send
+        const { id } = await api<{ id: string }>("/api/drafts", { body: { kind: "script", ideaId: idea.id } });
+        router.push(`/studio?draft=${id}&upload=1&brief=${encodeURIComponent(reelBrief(idea))}`);
+        return;
+      }
+      const { id } = await api<{ id: string }>("/api/drafts", { body: { kind, ideaId: idea.id } });
+      router.push(`/create/${id}`);
+    } catch (e) { setErr((e as Error).message); setBusy(""); }
   }
 
   async function dismiss(id: string) {
@@ -55,82 +84,112 @@ export default function IdeasBoard({ pillars, ai, first, videos }: { pillars: st
     setBusy("");
   }
 
-  async function add(e: React.FormEvent) {
+  async function addOwn(e: React.FormEvent) {
     e.preventDefault();
-    if (!addTitle.trim()) return;
-    await api("/api/ideas", { body: { action: "add", title: addTitle, pillar: pillar || pillars[0] } });
-    setAddTitle("");
-    await load();
+    const title = own.trim();
+    if (!title) return;
+    setBusy("own"); setErr("");
+    try {
+      const { ideas: added } = await api<{ ideas: Idea[] }>("/api/ideas", { body: { action: "add", title } });
+      setOwn("");
+      setFresh(added[0]?.id ?? "");
+      await load();
+    } catch (e2) { setErr((e2 as Error).message); }
+    setBusy("");
   }
 
-  const shown = (ideas ?? []).filter((i) => !pillar || i.pillar === pillar);
+  const all = ideas ?? [];
+  const today = all.filter((i) => isToday(i.createdAt));
+  const earlier = all.filter((i) => !isToday(i.createdAt));
+  const card = (i: Idea) => <IdeaCard key={i.id} i={i} busy={busy} fresh={fresh === i.id} make={make} dismiss={dismiss} />;
+  const thinking = busy === "gen" || busy === "daily";
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <button data-pip="new-ideas" className="btn btn-accent" onClick={generate} disabled={busy === "gen"}>{busy === "gen" ? "Thinking up ideas…" : ideas?.length ? "More ideas" : "Get this week's ideas"}</button>
-        <button className="btn btn-ghost" onClick={() => setMineOpen((x) => !x)}>Ideas from my old posts or videos</button>
-        <span className="text-xs text-muted">{ai ? "Written from your brand profile and what worked before." : "Ideas come from your opinions, wins and topics in My brand."}</span>
-      </div>
-
-      {mineOpen && (
-        <div className="card mb-6 grid gap-3 p-5">
-          <p className="text-sm text-muted">Turn a long podcast, talk or video into many ideas. Paste a transcript, or pick a video you uploaded.</p>
-          {videos.length > 0 && (
-            <select className="field" value={mineVideo} onChange={(e) => setMineVideo(e.target.value)}>
-              <option value="">Paste a transcript instead</option>
-              {videos.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
-          )}
-          {!mineVideo && <textarea className="field min-h-32" placeholder="Paste a transcript…" value={mineText} onChange={(e) => setMineText(e.target.value)} />}
-          <div><button className="btn" disabled={busy === "mine" || (!mineVideo && mineText.length < 200)} onClick={mine}>{busy === "mine" ? "Mining…" : "Find ideas"}</button></div>
-          {!ai && <p className="text-xs text-muted">Pulling ideas out of a long video needs AI writing, which isn't switched on for this site yet.</p>}
+    <div className="grid gap-6">
+      <form onSubmit={addOwn} className="card grid gap-2 p-4" data-pip="own-idea">
+        <label htmlFor="own-idea" className="text-sm font-semibold">Got your own idea?</label>
+        <div className="flex gap-2">
+          <input id="own-idea" className="field" placeholder="e.g. Why I stopped doing cold calls" value={own} onChange={(e) => setOwn(e.target.value)} enterKeyHint="go" />
+          <button className="btn btn-accent shrink-0" disabled={!own.trim() || busy === "own"}>{busy === "own" ? "Adding…" : "Use it"}</button>
         </div>
-      )}
-
-      {err && <p className="note warn mb-4" role="alert">{err}</p>}
-
-      {pillars.length > 0 && (
-        <div className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4">
-          <button className={`chip ${!pillar ? "chip-on" : ""}`} onClick={() => setPillar("")}>All</button>
-          {[...new Set(pillars)].map((p) => <button key={p} className={`chip ${pillar === p ? "chip-on" : ""}`} onClick={() => setPillar(p)}>{p}</button>)}
-        </div>
-      )}
-
-      {ideas === null ? <p className="text-muted">Loading…</p> : shown.length === 0 ? (
-        <div className="note">No ideas yet this week. {pillars.length ? "Hit “Get this week's ideas”." : "Add your topics in your brand profile first."}</div>
-      ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {shown.map((i) => (
-            <li key={i.id} className="card fadeup flex flex-col p-5">
-              <div className="mb-3 flex flex-wrap gap-1.5">
-                <span className="chip chip-on">{IDEA_TYPES[i.type] ?? i.type}</span>
-                {i.pillar && <span className="chip">{i.pillar}</span>}
-                <span className="chip">{SOURCE[i.source] ?? i.source}</span>
-                {i.status === "used" && <span className="chip">Used</span>}
-              </div>
-              <h3 className="text-lg font-semibold leading-snug">{i.hook || i.title}</h3>
-              {i.angle && <p className="mt-2 text-sm text-muted">{i.angle}</p>}
-              <div className="mt-auto pt-4">
-                <p className="tag mb-2">Turn into…</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {TURN.map((k) => (
-                    <button key={k} disabled={busy === i.id} onClick={() => turn(i, k)}
-                      className={`btn btn-sm ${k === i.format ? "" : "btn-ghost"}`}>{k === "video" ? "Video script" : FORMATS[k]}</button>
-                  ))}
-                  <button className="btn btn-sm btn-ghost ml-auto" onClick={() => dismiss(i.id)} aria-label="Dismiss idea">Not for me</button>
-                </div>
-                {busy === i.id && <p className="mt-2 text-xs text-muted" role="status">Writing…</p>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <form onSubmit={add} className="mt-8 flex gap-2">
-        <input className="field" placeholder="Got your own idea? Write it here" value={addTitle} onChange={(e) => setAddTitle(e.target.value)} />
-        <button className="btn btn-ghost" disabled={!addTitle.trim()}>Add</button>
       </form>
+
+      {err && <p className="note warn" role="alert">{err}</p>}
+
+      <section className="grid gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Today&apos;s ideas</h2>
+          <button data-pip="new-ideas" className="btn btn-ghost btn-sm" onClick={() => generate("more")} disabled={thinking}>{busy === "gen" ? "Thinking…" : "More ideas"}</button>
+        </div>
+        {busy === "daily" && <p className="text-sm text-muted" role="status">Pip is picking today&apos;s ideas…</p>}
+        {ideas === null ? <p className="text-muted">Loading…</p>
+          : today.length === 0 ? (!thinking && <p className="note">No new ideas yet today. Tap “More ideas”{ai ? "" : ", or add topics, opinions and wins in My brand so Pip has more to work with"}.</p>)
+          : <ul className="grid gap-3 md:grid-cols-2">{today.map(card)}</ul>}
+      </section>
+
+      {earlier.length > 0 && (
+        <details className="group">
+          <summary className="cursor-pointer list-none text-sm font-semibold text-muted hover:text-text">
+            <span className="inline-flex items-center gap-1.5"><Icon name="arrow" className="h-3.5 w-3.5 transition group-open:rotate-90" />Earlier this week ({earlier.length})</span>
+          </summary>
+          <ul className="mt-3 grid gap-3 md:grid-cols-2">{earlier.map(card)}</ul>
+        </details>
+      )}
+
+      <div>
+        <button className="text-sm text-muted underline hover:text-text" onClick={() => setMineOpen((x) => !x)}>Find ideas in my old posts or videos</button>
+        {mineOpen && (
+          <div className="card mt-3 grid gap-3 p-5">
+            <p className="text-sm text-muted">Turn a long podcast, talk or video into many ideas. Paste a transcript, or pick a video you uploaded.</p>
+            {videos.length > 0 && (
+              <select className="field" value={mineVideo} onChange={(e) => setMineVideo(e.target.value)}>
+                <option value="">Paste a transcript instead</option>
+                {videos.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+              </select>
+            )}
+            {!mineVideo && <textarea className="field min-h-32" placeholder="Paste a transcript…" value={mineText} onChange={(e) => setMineText(e.target.value)} />}
+            <div><button className="btn" disabled={busy === "mine" || (!mineVideo && mineText.length < 200)} onClick={mine}>{busy === "mine" ? "Mining…" : "Find ideas"}</button></div>
+            {!ai && <p className="text-xs text-muted">Pulling ideas out of a long video needs AI writing, which isn&apos;t switched on for this site yet.</p>}
+          </div>
+        )}
+      </div>
     </div>
+  );
+}
+
+function IdeaCard({ i, busy, fresh, make, dismiss }: { i: Idea; busy: string; fresh: boolean; make: (i: Idea, kind: string) => void; dismiss: (id: string) => void }) {
+  const [text, setText] = useState(false);
+  const pick = pickFor(i.format);
+  const working = busy.startsWith(`${i.id}:`);
+  const go = (m: Make) => (m === "text" ? setText((x) => !x) : make(i, m === "image" ? "quote" : m));
+  return (
+    <li className={`card fadeup flex flex-col p-4 ${fresh ? "ring-2 ring-accent" : ""}`}>
+      <div className="mb-2 flex flex-wrap gap-1.5">
+        {i.source === "manual" ? <span className="chip chip-on">Your idea</span> : <span className="chip">{IDEA_TYPES[i.type] ?? i.type}</span>}
+        {i.status === "used" && <span className="chip">Used</span>}
+      </div>
+      <h3 className="text-base font-semibold leading-snug">{i.hook || i.title}</h3>
+      {i.angle && i.source !== "manual" && <p className="mt-1.5 text-sm text-muted">{i.angle}</p>}
+      <div className="mt-auto pt-4">
+        <p className="tag mb-2">{fresh ? "What should Pip make from it?" : "Make it into"}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {MAKE.map((m) => (
+            <button key={m.id} disabled={working} onClick={() => go(m.id)} aria-expanded={m.id === "text" ? text : undefined}
+              className={`btn btn-sm justify-start ${m.id === "video" ? "btn-accent" : "btn-ghost"} ${m.id === "text" && text ? "ring-1 ring-accent" : ""}`}>
+              <Icon name={m.icon} className="h-4 w-4" />{m.label}
+            </button>
+          ))}
+        </div>
+        {text && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {TEXT_KINDS.map(([k, l]) => <button key={k} disabled={working} className="chip !py-1.5 hover:text-text" onClick={() => make(i, k)}>{l}</button>)}
+          </div>
+        )}
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <span className="text-xs text-muted" role="status">{working ? (busy.endsWith(":video") ? "Writing your script…" : "Writing…") : i.source !== "manual" ? `Works best as: ${MAKE.find((m) => m.id === pick)?.label}` : ""}</span>
+          <button className="text-xs text-muted hover:text-text" onClick={() => dismiss(i.id)} aria-label="Dismiss idea">Not for me</button>
+        </div>
+      </div>
+    </li>
   );
 }

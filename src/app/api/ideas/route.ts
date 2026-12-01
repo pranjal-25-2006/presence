@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, gte, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { aiEnabled, aiIdeas, aiMine } from "@/lib/ai";
 import { aiOffMessage } from "@/lib/create";
@@ -42,6 +42,14 @@ export async function POST(req: Request) {
     if (body.action === "generate") {
       const ins = aiEnabled() ? await userInsights(me.id) : null;
       const extra = ins?.insights.length ? `What has worked for them (from their real results): ${ins.insights.map((i) => i.text).join(" ")} Lean into this: about a third of the ideas should follow it, and say so in the angle.` : "";
+      if (body.daily === true) {
+        // today's ideas: a small fresh set once a day, when they open the board (no work for people who don't come back)
+        const since = new Date(Date.now() - 18 * 3600_000);
+        const recent = await db.select({ id: schema.idea.id }).from(schema.idea)
+          .where(and(eq(schema.idea.userId, me.id), ne(schema.idea.source, "manual"), gte(schema.idea.createdAt, since))).limit(1);
+        if (recent.length) return Response.json({ ideas: [], skipped: true });
+        return Response.json(await generateIdeas(me, brain, "", extra, 5, true));
+      }
       return Response.json(await generateIdeas(me, brain, String(body.focus || "").slice(0, 200), extra));
     }
     if (body.action === "mine") {

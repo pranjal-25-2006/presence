@@ -30,12 +30,15 @@ export async function saveIdeas(userId: string, ideas: IdeaIn[], source: string)
   return rows;
 }
 
-export async function generateIdeas(me: Me, brain: BrainData, focus = "", extra = "") {
+export async function generateIdeas(me: Me, brain: BrainData, focus = "", extra = "", count = 12, onlyNew = false) {
   if (!aiEnabled()) {
     if (!brain.pillars.length && !brain.opinions.length && !brain.wins.length && !brain.story) {
       throw new ActionError("Add a few topics, opinions or wins to your brand profile first: ideas are built from them.");
     }
-    let seeds = templateIdeas(brain, 12);
+    const had = new Set((await db.select({ t: schema.idea.title }).from(schema.idea).where(eq(schema.idea.userId, me.id))).map((r) => r.t));
+    let seeds = templateIdeas(brain, 60);
+    const fresh = seeds.filter((s) => !had.has(s.title));
+    seeds = (fresh.length || onlyNew ? fresh : seeds).slice(0, count);
     if (focus) {
       const f = focus.toLowerCase();
       const match = seeds.filter((s) => `${s.title} ${s.angle} ${s.pillar}`.toLowerCase().includes(f));
@@ -45,7 +48,7 @@ export async function generateIdeas(me: Me, brain: BrainData, focus = "", extra 
   }
   const recent = (await db.select({ t: schema.idea.title }).from(schema.idea).where(eq(schema.idea.userId, me.id))
     .orderBy(desc(schema.idea.createdAt)).limit(40)).map((r) => r.t);
-  const ideas = await aiIdeas(me.id, brain, focus ? 6 : 12, [
+  const ideas = await aiIdeas(me.id, brain, focus ? Math.min(6, count) : count, [
     focus ? `Focus every idea on: ${focus}` : "", extra,
     recent.length ? `Do not repeat these recent ideas:\n${recent.map((t) => `- ${t}`).join("\n")}` : "",
   ].filter(Boolean).join("\n"));

@@ -6,14 +6,15 @@ import { api } from "@/lib/client";
 import { Icon } from "./ui";
 import { QuickAsk, setPipClip, usePipDone } from "./pip/AskPip";
 import TranscriptEditor from "./TranscriptEditor";
+import ReelPost from "./ReelPost";
 
 type Clip = { id: string; idx: number; file: string; hook: string | null; title: string | null; why: string | null; seconds: number | null; score?: { score: number; good: string[]; fix: string[] } };
 type Project = { id: string; name: string; status: string; stage: string | null; error: string | null; aspect: string; formats: Record<string, string>; editType: string; keep: boolean; createdAt: string; draftId: string | null };
 type Live = { stage: string; stages: string[]; state: string } | null;
 type Edit = { state: string; message?: string; replies?: string[]; updated?: number };
-const CHIPS = ["post this clip", "faster", "add punch-in zooms", "clean up the audio", "film look", "karaoke captions", "bigger captions", "no music", "cut the first 2 seconds", "hide the lower third", "undo"];
+const CHIPS = ["faster", "add punch-in zooms", "clean up the audio", "film look", "karaoke captions", "bigger captions", "no music", "cut the first 2 seconds", "hide the lower third", "undo"];
 // footage edits (promo, launch, recap, day in the life) are cut to music: different knobs
-const FOOTAGE_CHIPS = ["post this clip", "faster", "hype music", "chill music", "no music", "no sound effects", "undo"];
+const FOOTAGE_CHIPS = ["faster", "hype music", "chill music", "no music", "no sound effects", "undo"];
 const FOOTAGE = ["promo", "launch", "montage", "travel"];
 
 export default function VideoEditor({ id }: { id: string }) {
@@ -74,13 +75,6 @@ export default function VideoEditor({ id }: { id: string }) {
   async function remove() {
     if (!confirm("Delete this video and all its files? This can't be undone.")) return;
     try { await api(`/api/projects/${id}`, { method: "DELETE" }); router.push("/videos"); } catch (e) { setErr((e as Error).message); }
-  }
-  async function postClip() {
-    setErr("");
-    try {
-      const { id: did } = await api<{ id: string }>(`/api/projects/${id}/clips/${clip.idx + 1}/post`, { method: "POST" });
-      router.push(`/create/${did}`);
-    } catch (e) { setErr((e as Error).message); }
   }
   async function toPost(kind: "linkedin" | "quote") {
     setErr("");
@@ -159,6 +153,7 @@ export default function VideoEditor({ id }: { id: string }) {
               {edit?.state === "running" ? <p className="py-32 text-muted" role="status">{edit.message?.startsWith("transcript:") ? "Applying your transcript edits…" : `Applying “${edit.message}”…`}</p>
                 : <video key={src(view)} src={src(view)} controls playsInline className="max-h-[70vh] w-auto max-w-full rounded-lg" />}
             </div>
+            {p.status === "done" && edit?.state !== "running" && <ReelPost projectId={id} clip={clip.idx + 1} />}
             {clip.hook && <p className="text-sm"><span className="text-muted">Hook:</span> {clip.hook}</p>}
             {clip.score && clip.score.score > 0 && <HookScoreCard s={clip.score} />}
             {clip.why && <p className="text-xs text-muted">{clip.why}</p>}
@@ -173,7 +168,6 @@ export default function VideoEditor({ id }: { id: string }) {
               {edit?.replies && <ul className="grid gap-1 text-sm text-muted" role="status">{edit.replies.map((r, i) => <li key={i}>— {r}</li>)}</ul>}
               <p className="text-xs text-muted">Edits apply to every format of this clip.</p>
             </div>
-            <button data-pip="post-clip" className="btn btn-accent w-full" onClick={postClip}><Icon name="arrow" />Post or schedule this clip</button>
             <Covers id={id} clip={clip.idx + 1} hook={clip.hook ?? p.name} view={view} bust={bust} />
             <div className="card grid gap-2 p-4" data-pip="download">
               <p className="tag">Download</p>
