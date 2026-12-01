@@ -43,6 +43,10 @@ export async function createVideoPost(me: Me, brain: BrainData, projectId: strin
   if (p.status !== "done") throw new Error("Wait until the video is ready.");
   const c = await db.query.clip.findFirst({ where: and(eq(schema.clip.projectId, projectId), eq(schema.clip.file, `clip_${String(n).padStart(2, "0")}.mp4`)) });
   if (!c) throw new Error("Clip not found");
+  // one post per clip: opening the clip again gives back the caption already written (and any edits to it)
+  const had = (await db.select({ id: schema.draft.id, data: schema.draft.data }).from(schema.draft)
+    .where(and(eq(schema.draft.userId, me.id), eq(schema.draft.kind, "video")))).find((d) => d.data.projectId === projectId && (d.data.clip ?? 1) === n);
+  if (had) return had.id;
   const said = await clipTranscript(projectId, n);
   const hook = (c.hook || p.name).trim();
   const cta = brain.kit.cta || "Follow for more";
@@ -51,7 +55,7 @@ export async function createVideoPost(me: Me, brain: BrainData, projectId: strin
   if (aiEnabled() && said.length > 40) {
     const r = await aiWrite(me.id, brain, "instagram", {
       title: hook, hook, type: "lesson", pillar: brain.pillars[0] ?? "",
-      angle: `A caption for my short video. Open with a line that makes people watch, add one or two lines of context, end with my call to action (“${cta}”). Use only what I actually say in the video:\n${said.slice(0, 4000)}`,
+      angle: `A caption for my short video (Reels, TikTok, Shorts). Open with a line that makes people watch, add one or two short lines of context, then my call to action (“${cta}”), then 3 to 5 relevant hashtags on the last line. Use only what I actually say in the video:\n${said.slice(0, 4000)}`,
     });
     body = r.body;
     writtenBy = WRITER;
@@ -66,7 +70,8 @@ export async function createVideoPost(me: Me, brain: BrainData, projectId: strin
     const hookIsOpening = !c.hook || same(said, hook);
     const first = hookIsOpening && lines[0] ? lines[0] : hook.replace(/[.!?]*$/, ".");
     const second = lines.find((l) => !same(l, first) && !same(l, hook)) ?? "";
-    body = [first, second, cta].filter(Boolean).join("\n\n");
+    const tags = [...new Set(brain.pillars.map((x) => "#" + x.replace(/[^\p{L}\p{N}]+/gu, "")).filter((t) => t.length > 2))].slice(0, 4).join(" ");
+    body = [first, second, cta, tags].filter(Boolean).join("\n\n");
   }
   const id = randomUUID();
   const data = { projectId, clip: n, writtenBy, flags: lintDraft(body, brain, said) };

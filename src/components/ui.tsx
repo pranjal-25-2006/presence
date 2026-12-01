@@ -32,6 +32,8 @@ const PATHS: Record<string, string> = {
   sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
   script: "M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4",
   send: "M21 3 3 10.5l7 2.5 2.5 7zM10 13l11-10",
+  layers: "M12 3 3 8l9 5 9-5zM3 13l9 5 9-5",
+  image: "M4 5h16v14H4zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM20 15l-5-5L5 19",
 };
 
 export function Icon({ name, className = "h-[18px] w-[18px]" }: { name: keyof typeof PATHS | string; className?: string }) {

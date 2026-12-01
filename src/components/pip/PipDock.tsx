@@ -20,7 +20,7 @@ export default function PipDock() {
   const path = usePathname();
   const hidden = path.startsWith("/pip") || path === "/home";
   // on a phone the video page's own box is the prompt, and the floating button would sit on its Edit button
-  const offPhone = path === "/studio";
+  const offPhone = path === "/studio" || path.startsWith("/videos/"); // keeps the Edit and Approve buttons clear on a phone
   const [open, setOpen] = useState(false);
   const [queued, setQueued] = useState<{ text: string; id: number } | null>(null);
   useEffect(() => {

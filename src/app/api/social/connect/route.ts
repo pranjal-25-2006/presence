@@ -7,7 +7,8 @@ export async function POST(req: Request) {
   const me = await apiUser();
   if (!me) return unauthorized();
   const { platform, back } = await req.json().catch(() => ({}));
-  const page = back === "/calendar" ? "/calendar" : "/brain";
+  // come back to where they started: the Post page, a finished video, or the brand profile
+  const page = back === "/calendar" || (typeof back === "string" && /^\/videos\/[A-Za-z0-9_-]{1,64}$/.test(back)) ? back : "/brain";
   if (!(platform in PLATFORMS)) return bad("Unknown platform");
   try {
     const url = await withProfile(me.id, me.name, (profileId) => connectUrl(platform, profileId, `${appUrl()}${page}?connected=${platform}#accounts`));

@@ -8,12 +8,12 @@ type Account = { id: string; platform: string; username: string; active: boolean
 type Social = { enabled: boolean; canAutoPost: boolean; accounts: Account[] };
 const ORDER = ["linkedin", "instagram", "twitter", "youtube", "tiktok", "threads", "facebook"];
 
-export default function SocialAccounts() {
+export default function SocialAccounts({ onLoad }: { onLoad?: (s: Social) => void } = {}) {
   const [s, setS] = useState<Social | null>(null);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
 
-  const load = async () => setS(await api<Social>("/api/social"));
+  const load = async () => { const x = await api<Social>("/api/social"); setS(x); onLoad?.(x); };
   useEffect(() => {
     void (async () => {
       const just = new URLSearchParams(location.search).get("connected");
