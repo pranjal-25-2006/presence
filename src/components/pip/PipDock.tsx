@@ -19,6 +19,8 @@ const HINTS: [RegExp, string, string[]][] = [
 export default function PipDock() {
   const path = usePathname();
   const hidden = path.startsWith("/pip") || path === "/home";
+  // on a phone the video page's own box is the prompt, and the floating button would sit on its Edit button
+  const offPhone = path === "/studio";
   const [open, setOpen] = useState(false);
   const [queued, setQueued] = useState<{ text: string; id: number } | null>(null);
   useEffect(() => {
@@ -56,7 +58,7 @@ export default function PipDock() {
         </div>
       )}
       <button data-pip="pip-dock" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Ask Pip (Ctrl+K)"
-        className="pip-dock fixed bottom-20 right-4 z-50 grid h-16 w-16 place-items-center rounded-full border border-line bg-surface shadow-[0_20px_40px_-18px_#000] transition hover:border-accent lg:bottom-6 lg:right-6">
+        className={`pip-dock ${offPhone ? "max-lg:hidden" : ""} fixed bottom-20 right-4 z-50 grid h-16 w-16 place-items-center rounded-full border border-line bg-surface shadow-[0_20px_40px_-18px_#000] transition hover:border-accent lg:bottom-6 lg:right-6`}>
         <PipAvatar mood={open ? "happy" : "idle"} size={50} />
       </button>
     </>

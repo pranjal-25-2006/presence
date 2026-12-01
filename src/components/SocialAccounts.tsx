@@ -28,7 +28,7 @@ export default function SocialAccounts() {
 
   async function connect(platform: string) {
     setBusy(platform); setMsg("");
-    try { const { url } = await api<{ url: string }>("/api/social/connect", { body: { platform } }); location.href = url; }
+    try { const { url } = await api<{ url: string }>("/api/social/connect", { body: { platform, back: location.pathname } }); location.href = url; }
     catch (e) { setMsg((e as Error).message); setBusy(""); }
   }
   async function refresh() {

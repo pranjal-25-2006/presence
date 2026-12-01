@@ -2,7 +2,7 @@ import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import NewDraft from "@/components/NewDraft";
-import { PageHead } from "@/components/ui";
+import { FlowSteps, PageHead } from "@/components/ui";
 import { fmtDate, KIND_LABEL } from "@/lib/client";
 import { loadBrain, requireUser } from "@/lib/server";
 
@@ -14,7 +14,8 @@ export default async function CreateIndex() {
   const drafts = await db.select().from(schema.draft).where(eq(schema.draft.userId, me.id)).orderBy(desc(schema.draft.updatedAt));
   return (
     <>
-      <PageHead kicker="My posts" title={<>Your <span className="serif normal-case text-accent">posts</span></>} hint="Start a new post below, or open one to edit it. Nothing goes online until you say so." />
+      <FlowSteps at={2} />
+      <PageHead kicker="Step 2 · Scripts & posts" title={<>Your <span className="serif normal-case text-accent">scripts</span> and posts</>} hint="Write a video script or a post, or open one to edit it. Nothing goes online until you say so." />
       <div data-pip="new-draft"><NewDraft pillars={brain.pillars} /></div>
       {drafts.length === 0 ? (
         <p className="note mt-8">Nothing yet. <Link href="/ideas" className="underline">Pick an idea</Link> or start from scratch above.</p>

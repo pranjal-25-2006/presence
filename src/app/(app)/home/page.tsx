@@ -6,7 +6,7 @@ import { brainScore, isoWeek } from "@/lib/brain";
 import { userInsights } from "@/lib/insights";
 import { KIND_LABEL, fmtDate } from "@/lib/client";
 import { loadBrain, requireUser } from "@/lib/server";
-import { Icon } from "@/components/ui";
+import { FlowSteps, Icon } from "@/components/ui";
 import AskPip from "@/components/pip/AskPip";
 import { FirstTour } from "@/components/pip/Spotlight";
 import AutopilotCard from "@/components/AutopilotCard";
@@ -34,7 +34,7 @@ export default async function Home() {
     { done: brain.pillars.length > 0, label: "Tell Pip about you", sub: "Your name, your work and your topics.", href: "/onboarding", cta: "Finish setup" },
     { done: anyIdea.length > 0, label: "Get your first post ideas", sub: "Pip suggests what to post this week.", href: "/ideas?first=1", cta: "Show me ideas" },
     { done: ins.drafts.length > 0, label: "Make your first post", sub: "Tap an idea and Pip writes it in your words.", href: "/ideas", cta: "Make a post" },
-    { done: accounts.length > 0 || ins.drafts.some((d) => d.status === "posted"), label: "Post it", sub: "Connect LinkedIn or Instagram to post from here, or copy it and post it yourself.", href: "/brain#accounts", cta: "Connect accounts" },
+    { done: accounts.length > 0 || ins.drafts.some((d) => d.status === "posted"), label: "Post it", sub: "Connect LinkedIn or Instagram to post from here, or copy it and post it yourself.", href: "/calendar#accounts", cta: "Connect accounts" },
   ];
   const next = steps.find((x) => !x.done);
   const isNew = !!next && ins.drafts.filter((d) => d.status === "posted").length < 2;
@@ -47,6 +47,8 @@ export default async function Home() {
       </div>
 
       <FirstTour />
+
+      <FlowSteps className="" />
 
       {isNew && next && (
         <section className="card border-accent/60 p-5 sm:p-6" aria-label="Getting started">

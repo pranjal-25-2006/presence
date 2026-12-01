@@ -3,68 +3,31 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { Icon } from "./ui";
-import { PipAvatar } from "./pip/AskPip";
-import { describePlan, MUSIC_LABEL, parseBrief, type VideoPlan } from "@/lib/videoPlan";
+import { parseBrief, type VideoPlan } from "@/lib/videoPlan";
 import { DETAIL_LABEL, detailsFromBrief, TEMPLATES, templateById, templateFor, type EditTemplate } from "@/lib/editTemplates";
 import EditComposer from "./EditComposer";
 import { CHUNK, Uploader } from "@/lib/upload";
 import { Icon as Iconify } from "@iconify/react";
 
-const TOGGLES = [["zoom", "Punch-in zooms"], ["studioSound", "Studio sound"], ["emojis", "Emojis"], ["pictures", "Picture cards"], ["sfx", "Sound effects"], ["broll", "Number cards"], ["removeFillers", "Cut ums & retakes"], ["lowerThird", "Name + title"], ["intro", "Intro card"], ["outro", "End card"], ["progress", "Progress bar"]] as const;
-
-const GROUPS = ["All", "Talking", "Clips", "Marketing", "Story"] as const;
-const INPUT_LABEL = { record: "Record or upload", one: "Upload one video", long: "Upload a long video", many: "Upload several clips" } as const;
-
-/** What Pip will do, live, plus the details the edit needs and fine controls. */
-function PlanStrip({ plan, setPlan, tpl, details, setDetails, fromBrief, by, speech }: {
-  plan: VideoPlan; setPlan: (x: Partial<VideoPlan>) => void; tpl: EditTemplate; details: Record<string, string>; setDetails: (d: Record<string, string>) => void;
-  fromBrief: Record<string, string | undefined>; by: string; speech: boolean;
+/** The few details some edits need (product name, offer, call to action). Only shown when the edit needs them. */
+function DetailsCard({ tpl, details, setDetails, fromBrief }: {
+  tpl: EditTemplate; details: Record<string, string>; setDetails: (d: Record<string, string>) => void; fromBrief: Record<string, string | undefined>;
 }) {
-  const [open, setOpen] = useState(false);
-  const lines = speech ? describePlan(plan) : [`${tpl.name}: best shots picked and cut to the beat`, MUSIC_LABEL[plan.music], "Your details on screen", "Brand colours and fonts"];
+  if (!tpl.details?.length) return null;
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-start gap-3">
-        <PipAvatar mood="happy" size={34} />
-        <div className="min-w-0 flex-1">
-          <p className="mb-2 text-xs text-muted">Pip&apos;s plan{by === "ai" ? " · refined by AI" : ""}. Change anything by writing it in the box or with the buttons.</p>
-          <ul className="c-plan" aria-live="polite">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
-          {speech && <button type="button" className="mt-2.5 text-xs text-muted underline-offset-4 hover:text-text hover:underline" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? "Hide fine controls" : "Fine controls"}</button>}
-          {open && speech && (
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <label className="lab">Pace
-                <select className="field" value={plan.pace} onChange={(e) => setPlan({ pace: e.target.value as VideoPlan["pace"] })}>
-                  <option value="tight">Tight</option><option value="normal">Normal</option><option value="relaxed">Relaxed</option>
-                </select>
-              </label>
-              <label className="lab sm:col-span-2">Hook title (empty = from your first line)
-                <input className="field" value={plan.hook ?? ""} maxLength={60} onChange={(e) => setPlan({ hook: e.target.value || undefined })} />
-              </label>
-              <fieldset className="flex flex-wrap gap-x-4 gap-y-2 sm:col-span-3">
-                {TOGGLES.map(([k, l]) => (
-                  <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={plan[k]} onChange={(e) => setPlan({ [k]: e.target.checked })} />{l}</label>
-                ))}
-              </fieldset>
-            </div>
-          )}
-        </div>
-      </div>
-      {(tpl.details?.length ?? 0) > 0 && (
-        <div className="card grid gap-3 p-4 sm:grid-cols-2">
-          <p className="text-sm sm:col-span-2"><span className="font-semibold">{tpl.name} needs a few details.</span> <span className="text-muted">Type them in the box (“product: Loopwork, cta: Try it free”) or here.</span></p>
-          {tpl.details!.map((f) => {
-            const req = f === "name" || f === "cta";
-            const v = details[f] ?? fromBrief[f] ?? "";
-            return (
-              <label key={f} className={`c-slot ${f === "points" ? "sm:col-span-2" : ""} ${req && !v.trim() ? "is-missing" : ""}`}>{DETAIL_LABEL[f].label}{req && " *"}
-                {f === "points"
-                  ? <textarea rows={3} placeholder={DETAIL_LABEL[f].placeholder} value={v} onChange={(e) => setDetails({ ...details, [f]: e.target.value })} />
-                  : <input placeholder={DETAIL_LABEL[f].placeholder} value={v} onChange={(e) => setDetails({ ...details, [f]: e.target.value })} />}
-              </label>
-            );
-          })}
-        </div>
-      )}
+    <div className="card grid gap-3 p-4 sm:grid-cols-2">
+      <p className="text-sm sm:col-span-2"><span className="font-semibold">{tpl.name} needs a few details.</span> <span className="text-muted">Type them in the box (“product: Loopwork, cta: Try it free”) or here.</span></p>
+      {tpl.details.map((f) => {
+        const req = f === "name" || f === "cta";
+        const v = details[f] ?? fromBrief[f] ?? "";
+        return (
+          <label key={f} className={`c-slot ${f === "points" ? "sm:col-span-2" : ""} ${req && !v.trim() ? "is-missing" : ""}`}>{DETAIL_LABEL[f].label}{req && " *"}
+            {f === "points"
+              ? <textarea rows={3} placeholder={DETAIL_LABEL[f].placeholder} value={v} onChange={(e) => setDetails({ ...details, [f]: e.target.value })} />
+              : <input placeholder={DETAIL_LABEL[f].placeholder} value={v} onChange={(e) => setDetails({ ...details, [f]: e.target.value })} />}
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -77,7 +40,6 @@ export default function Studio({ draft, startUpload, base, plan, initialBrief, i
   const given = templateById(initialTemplate);
   const [tpl, setTpl] = useState<EditTemplate>(() => given ?? (initialBrief ? templateFor(initialBrief) : TEMPLATES[0]));
   const [auto, setAuto] = useState(!given);
-  const [group, setGroup] = useState<(typeof GROUPS)[number]>("All");
   const [recording, setRecording] = useState(!!draft && !startUpload);
   const [script, setScript] = useState(draft?.body ?? "");
   const [formats, setFormats] = useState<string[]>(tpl.formats);
@@ -91,6 +53,8 @@ export default function Studio({ draft, startUpload, base, plan, initialBrief, i
   const [thinking, setThinking] = useState(false);
   const [pct, setPct] = useState<number | null>(null);
   const [status, setStatus] = useState("");
+  // Send was pressed before a video was added: ask for one in the box, then start as soon as it's there
+  const [askVideo, setAskVideo] = useState(false);
   const recorderRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const tplBase = (t: EditTemplate) => ({ ...base, ...t.plan, grade: { ...base.grade } });
@@ -180,27 +144,33 @@ export default function Studio({ draft, startUpload, base, plan, initialBrief, i
   const hint = formats.length === 0 ? "Pick at least one format."
     : tpl.reference && !reference ? "Add the reel to copy with +."
     : missing.length ? `Add the ${missing.map((m) => DETAIL_LABEL[m].label.toLowerCase()).join(" and ")}.`
-    : files.length < needFiles ? (canRecord ? "Drop a video in the box, or record one." : tpl.input === "many" ? (files.length ? "Add at least one more clip." : "Drop 2–12 clips in the box.") : "Drop your video in the box.")
+    : files.length < needFiles ? (canRecord ? "Add a video with +, or record one." : tpl.input === "many" ? (files.length ? "Add at least one more clip." : "Add 2–12 clips with +.") : "Add your video with +.")
     : "";
   const blocked = formats.length === 0 || missing.length > 0 || (!!tpl.reference && !reference);
-  const go = files.length >= needFiles
-    ? { label: "Edit video", icon: "solar:magic-stick-3-bold", disabled: blocked, onClick: () => void upload() }
-    : canRecord
-      ? { label: "Record", icon: "solar:videocamera-record-bold", disabled: blocked, onClick: openRecorder }
-      : { label: "Edit video", icon: "solar:magic-stick-3-bold", disabled: true, onClick: () => {} };
-  const shown = TEMPLATES.filter((t) => group === "All" || t.group === group);
+  const ready = files.length >= needFiles && !blocked;
+  function send() {
+    setErr("");
+    if (blocked) { setErr(hint); return; }
+    if (files.length < needFiles) { setAskVideo(true); return; }
+    void upload();
+  }
+  // the video arrived after Send: start the edit straight away
+  useEffect(() => {
+    if (askVideo && ready && pct === null) { setAskVideo(false); void upload(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askVideo, ready]);
   const setPlan = (x: Partial<VideoPlan>) => setOver((o) => ({ ...o, ...x }));
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-5">
       <EditComposer tpl={tpl} auto={auto} onPick={(t) => { if (!t) { setAuto(true); choose(templateFor(brief)); } else { setAuto(false); choose(t); } }}
         brief={brief} setBrief={setBrief} plan={editPlan} setPlan={setPlan}
         formats={formats} setFormats={setFormats} files={files} setFiles={setFiles} reference={reference} setReference={setReference}
-        go={go} hint={hint} onRecord={canRecord ? openRecorder : null} progress={pct} status={status} thinking={thinking} />
+        onSend={send} ready={ready} hint={hint} onRecord={canRecord ? openRecorder : null} askVideo={askVideo}
+        progress={pct} status={status} thinking={thinking} />
       {err && <p className="note warn" role="alert">{err}</p>}
-      {plan === "free" && <p className="-mt-3 text-xs text-muted">Free plan: 1 video a month, with a small watermark.</p>}
-
-      <PlanStrip plan={editPlan} setPlan={setPlan} tpl={tpl} details={details} setDetails={setDetails} fromBrief={fromBrief} by={aiPlan?.for === brief ? "ai" : ""} speech={speech} />
+      <DetailsCard tpl={tpl} details={details} setDetails={setDetails} fromBrief={fromBrief} />
+      {plan === "free" && <p className="-mt-2 text-xs text-muted">Free plan: 1 video a month, with a small watermark.</p>}
 
       {recording && canRecord && (
         <section ref={recorderRef} aria-label="Record" className="scroll-mt-6">
@@ -208,24 +178,6 @@ export default function Studio({ draft, startUpload, base, plan, initialBrief, i
           {blocked ? <p className="note">{hint}</p> : <Recorder script={script} setScript={setScript} newProject={newProject} start={start} setErr={setErr} />}
         </section>
       )}
-
-      <section aria-label="Edits" data-pip="templates">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="tag">Or start from an edit</p>
-          <div className="flex flex-wrap gap-1.5">{GROUPS.map((g) => <button key={g} className={`chip ${group === g ? "chip-on" : "hover:text-text"}`} onClick={() => setGroup(g)}>{g}</button>)}</div>
-        </div>
-        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5">
-          {shown.map((t) => (
-            <button key={t.id} onClick={() => { setAuto(false); choose(t); if (!brief.trim()) setBrief(t.example); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-pressed={!auto && tpl.id === t.id}
-              className={`tpl-card text-left ${tpl.id === t.id ? "is-on" : ""}`}>
-              <Iconify icon={t.icon} className="mb-3 h-6 w-6" />
-              <span className="block text-sm font-semibold leading-tight">{t.name}</span>
-              <span className="mt-1 block text-xs leading-snug text-muted">{t.tagline}</span>
-              <span className="mt-3 block text-[.68rem] uppercase tracking-wider text-muted">{INPUT_LABEL[t.input]}{t.reference ? " + reference" : ""}</span>
-            </button>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }
