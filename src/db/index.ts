@@ -94,6 +94,13 @@ create table if not exists stored_file (
   mime text not null default 'application/octet-stream', size integer not null default 0, data bytea not null,
   created_at timestamp not null default now());
 create index if not exists stored_file_user on stored_file(user_id);
+alter table project add column if not exists review_token text;
+create unique index if not exists project_review_token on project(review_token);
+create table if not exists review_comment (
+  id text primary key, project_id text not null references project(id) on delete cascade,
+  clip_idx integer not null default 0, at_sec real not null default 0, name text not null default '', body text not null,
+  done boolean not null default false, created_at timestamp not null default now());
+create index if not exists review_comment_project on review_comment(project_id, created_at);
 `;
 
 type DB = ReturnType<typeof drizzle<typeof schema>>;

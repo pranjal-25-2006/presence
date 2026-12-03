@@ -8,7 +8,9 @@ import re
 from pathlib import Path
 
 MOODS = ("chill", "upbeat", "cinematic", "hype")
-HELP = "On this kind of video I can change the music (chill, upbeat, cinematic, hype or none), the title, the end card, sound effects, or make the cuts faster."
+HELP = ("On this kind of video I can change the music (chill, upbeat, cinematic, hype or none), the title, the end card, "
+        "sound effects, transitions (dissolve, fade, flash, wipe, slide, zoom or hard cuts), or make the cuts faster.")
+TRANSITIONS = ("dissolve", "fade", "flash", "wipe", "slide", "zoom")
 
 
 def _split(message):
@@ -24,6 +26,17 @@ def apply(plan, message, work: Path):
     replies, changed = [], False
     for part in _split(message):
         t = part.lower()
+        if re.search(r"\b(no|without|remove|turn off)\b.{0,12}\btransitions?\b|\b(hard|straight|plain) cuts?\b", t):
+            plan["transition"] = "cut"
+            replies.append("Back to straight cuts between shots.")
+            changed = True
+            continue
+        if re.search(r"\btransitions?\b|\b(crossfade|cross-fade|smooth(er)? cuts?)\b", t):
+            name = next((n for n in TRANSITIONS if re.search(rf"\b{n}", t)), None) or "dissolve"
+            plan["transition"] = name
+            replies.append(f"Added {name} transitions between shots. Timing, captions and music stay where they were.")
+            changed = True
+            continue
         if re.search(r"\b(no|without|remove|mute|turn off)\b.{0,12}\bmusic\b", t):
             plan.pop("music", None)
             plan.get("sources", {}).pop("music", None)

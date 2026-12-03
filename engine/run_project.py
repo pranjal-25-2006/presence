@@ -187,6 +187,9 @@ def run_footage(kind):
         music = str(work / f"music_{mood}.wav")
         musicgen.generate(mood, 40, music)
     plan = recipes.RECIPES[kind](videos, details, music)
+    # transitions between shots: the person's pick, else dissolves for a travel diary and clean cuts elsewhere
+    pick = (settings.get("transition") or "auto").lower()
+    plan["transition"] = ("dissolve" if kind == "travel" else "cut") if pick == "auto" else pick
     work = proj / "work"
     work.mkdir(parents=True, exist_ok=True)
     (proj / "out").mkdir(exist_ok=True)

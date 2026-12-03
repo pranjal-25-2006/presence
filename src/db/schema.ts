@@ -156,8 +156,21 @@ export const project = pgTable("project", {
   draftId: text("draft_id"),
   durationSec: real("duration_sec"),
   keep: boolean("keep").notNull().default(false),
+  reviewToken: text("review_token"),                                            // share-for-review link; null = off
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** Timestamped notes left by people the video was shared with for review (no account needed). */
+export const reviewComment = pgTable("review_comment", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull().references(() => project.id, { onDelete: "cascade" }),
+  clipIdx: integer("clip_idx").notNull().default(0),
+  atSec: real("at_sec").notNull().default(0),
+  name: text("name").notNull().default(""),
+  body: text("body").notNull(),
+  done: boolean("done").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const clip = pgTable("clip", {

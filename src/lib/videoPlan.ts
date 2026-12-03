@@ -5,6 +5,9 @@
 export type CaptionStyle = "karaoke" | "bold_pop" | "hormozi" | "boxed" | "minimal";
 export type Music = "chill" | "upbeat" | "cinematic" | "hype" | "none";
 export type Look = "none" | "clean" | "warm" | "film" | "moody" | "punchy" | "mono";
+export type Transition = "auto" | "cut" | "dissolve" | "fade" | "flash" | "wipe" | "slide" | "zoom";
+export const TRANSITIONS: Transition[] = ["auto", "cut", "dissolve", "fade", "flash", "wipe", "slide", "zoom"];
+export const TRANSITION_LABEL: Record<Transition, string> = { auto: "Transitions picked for the video", cut: "Straight cuts", dissolve: "Dissolve transitions", fade: "Fade-through-black transitions", flash: "White flash transitions", wipe: "Wipe transitions", slide: "Slide transitions", zoom: "Zoom transitions" };
 export const LOOK_LABEL: Record<Look, string> = { none: "Original colour", clean: "Clean look", warm: "Warm look", film: "Film look", moody: "Moody look", punchy: "Punchy colour", mono: "Black and white" };
 
 export type VideoPlan = {
@@ -28,6 +31,7 @@ export type VideoPlan = {
   intro: boolean;
   outro: boolean;
   clips?: number;          // long video -> clips
+  transition?: Transition; // between shots, on footage edits (promo, montage, travel)
 };
 
 export const STYLE_LABEL: Record<CaptionStyle, string> = { karaoke: "Karaoke captions", bold_pop: "Bold pop captions", hormozi: "Punchy big-word captions", boxed: "Boxed captions", minimal: "Minimal captions" };
@@ -103,6 +107,13 @@ export function parseBrief(brief: string, base: VideoPlan): { plan: VideoPlan; u
   if (neg(t, "intro")) { p.intro = false; hit("no intro"); } else if (has(t, /\b(add|with|include)\b[^.,]{0,10}\bintro\b/)) { p.intro = true; hit("intro card"); }
   if (neg(t, "(outro|end card|cta)")) { p.outro = false; hit("no end card"); }
 
+  // transitions between shots (footage edits)
+  if (has(t, /\b(no transitions?|hard cuts?|straight cuts?)\b/)) { p.transition = "cut"; hit("straight cuts"); }
+  else {
+    const tr = ([["dissolve", /\b(dissolves?|cross-?fades?|smooth(er)? (cuts|transitions))\b/], ["flash", /\bflash transitions?\b/], ["fade", /\bfade transitions?\b/], ["wipe", /\bwipes?\b/], ["slide", /\bslide transitions?\b/], ["zoom", /\bzoom transitions?\b/]] as const).find(([, re]) => re.test(t));
+    if (tr) { p.transition = tr[0]; hit(`${tr[0]} transitions`); }
+  }
+
   // what's left after removing understood phrases (sent to AI when connected)
   const leftover = understood.length ? "" : brief.trim();
   return { plan: p, understood, leftover };
@@ -117,6 +128,7 @@ export function describePlan(p: VideoPlan): string[] {
   if (p.zoom) out.push("Punch-in zooms on key lines");
   if (p.studioSound) out.push("Studio sound");
   if (p.look !== "none") out.push(LOOK_LABEL[p.look]);
+  if (p.transition && p.transition !== "auto") out.push(TRANSITION_LABEL[p.transition]);
   if (p.targetSeconds) out.push(`Best ${p.targetSeconds}s kept`);
   if (p.clips) out.push(`${p.clips} best moments as clips`);
   if (p.hook === "") out.push("No hook title");
@@ -144,6 +156,7 @@ export function engineOptions(p: VideoPlan) {
     clip: { ...(p.hook !== undefined ? { hook: p.hook } : {}), sfx: p.sfx, ...(p.broll ? {} : { broll: false }) },
     target_seconds: p.targetSeconds ?? null,
     clip_count: p.clips ?? null,
+    transition: p.transition ?? "auto",
   };
 }
 
@@ -169,5 +182,6 @@ export function sanitizePlan(x: unknown, base: VideoPlan): VideoPlan {
     look: ["none", "clean", "warm", "film", "moody", "punchy", "mono"].includes(o.look as string) ? (o.look as Look) : base.look,
     grade: { warmth: clampN(g.warmth, -0.15, 0.15), brightness: clampN(g.brightness, -0.15, 0.15), saturation: clampN(g.saturation, 0.5, 1.5) },
     clips: clampN(o.clips, 1, 10),
+    transition: TRANSITIONS.includes(o.transition as Transition) ? (o.transition as Transition) : base.transition,
   };
 }
