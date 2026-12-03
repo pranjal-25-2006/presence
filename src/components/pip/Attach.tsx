@@ -1,7 +1,7 @@
 "use client";
 // File attachments for Pip's prompt boxes: documents and images upload right away (so Pip can read them),
 // videos stay in the browser until you send (they become a new edit).
-import { Icon as Iconify } from "@iconify/react";
+import { Iconify } from "@/lib/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MAX_UPLOAD_BYTES, shrinkImage } from "@/lib/client";
 

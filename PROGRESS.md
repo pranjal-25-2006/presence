@@ -138,3 +138,13 @@ Also done: privacy / terms / refunds drafts (need a lawyer), account export (JSO
 - **Short video goes straight to the editor:** Pip writes the script (it goes on the teleprompter) and opens Make a video with the prompt already in the box ("A short reel: … Cut the pauses and mistakes, add bold captions, keep it fast and punchy."). The user taps Edit (or Enter), then records or picks a video.
 - **Post panel under the finished video:** Pip writes the caption (hook, a line of context, call to action, hashtags; AI when on, else from their own words + My brand topics), asks where it goes (connected accounts as chips, connect new ones right there and come back to the same video), and posts only on "Approve and post" or "Approve and schedule". "Next time, post to these without asking me which" saves the socials (`brain.reels`) and the next reel shows "Posting to X, Y. Change". The approval tap is always asked. One post per clip: opening the video again brings back the same caption.
 - Checked at 390 px with a fake Zernio and a seeded finished video: daily ideas, own idea → Short video → studio with prompt filled → Edit shows the add-video panel; caption written, connect an account from the video page, remember, schedule, cancel, approve and post to two accounts. Type check and production build clean.
+
+### Bug sweep (added 2026-12-03)
+
+- **Icons ship with the app:** buttons used icons fetched from the Iconify website, so they showed as empty circles whenever that site was slow or blocked. The 41 icons in use are now in `src/lib/solar-icons.json` (`src/lib/icons.ts`).
+- **Pages wider than the phone:** the carousel editor scrolled sideways at 390 px (long slide titles pushed its column wider). Grid columns can no longer grow past the screen.
+- **Pip's round button** covered buttons at the right edge on phones (Write, Approve). It's smaller and slides away while you scroll down.
+- **Settings** showed every user the internal cost table, the payments setup note and the owner's setup checklist. Those now show only to the owner (`OWNER_EMAILS`, or `PRO_EMAILS` if that's not set); other users see "Paid plans open soon".
+- **Old page names:** messages said to connect accounts "in My brand" and to approve "from This week"; they now say the Post page and Home.
+- Template drafts repeated the hook as their second paragraph when an idea was typed in by hand. The weekly email subject said "1 weeks".
+- Tests: `e2e-pip.mjs` 27/27 and `e2e-autopilot.mjs` 15/15 (both had expectations from before the pages moved), `e2e-publish.mjs` all pass against `fake-zernio.mjs`, carousel PDF and PNG zip export, every app page at 360 and 390 px with no sideways scroll. Production build clean.

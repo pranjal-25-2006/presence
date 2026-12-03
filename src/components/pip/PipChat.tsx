@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Icon as Iconify } from "@iconify/react";
+import { Iconify } from "@/lib/icons";
 import Pip3D from "./Pip3D";
 import { PipAvatar, type PipMood } from "./AskPip";
 import { AttachButton, AttachChips, useAttach, useDrop } from "./Attach";

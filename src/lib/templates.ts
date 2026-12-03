@@ -38,9 +38,13 @@ export function templatePost(kind: string, idea: Seed, b: BrainData): { hooks: s
     return { hooks, body: `${idea.hook}\n\n[Say the one thing you want them to remember, in one sentence.]\n\n[Give one example from your own work. Keep it to three or four sentences.]\n\n[What should they do differently from today?]\n\n${close}.` };
   }
   const tags = kind === "instagram" && b.pillars.length ? "\n\n" + b.pillars.slice(0, 4).map((p) => "#" + p.replace(/[^\p{L}\p{N}]/gu, "")).join(" ") : "";
+  // the angle often repeats the hook (a topic typed in by hand): say it once
+  const angle = idea.angle.replace(/^Your (take|win or lesson|career story[^:]*): /, "").trim();
+  const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const middle = angle && norm(angle) !== norm(idea.hook) && norm(angle) !== norm(idea.title) ? `${angle}\n\n` : "";
   return {
     hooks,
-    body: `${idea.hook}\n\n${idea.angle.replace(/^Your (take|win or lesson|career story[^:]*): /, "")}\n\n[What happened: 2-3 short lines, a real moment]\n\n[What you learned or what you'd tell someone in the same spot]\n\n[One line takeaway]\n\n${close}.${tags}`,
+    body: `${idea.hook}\n\n${middle}[What happened: 2-3 short lines, a real moment]\n\n[What you learned or what you'd tell someone in the same spot]\n\n[One line takeaway]\n\n${close}.${tags}`,
   };
 }
 

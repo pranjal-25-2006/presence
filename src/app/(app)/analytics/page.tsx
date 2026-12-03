@@ -61,7 +61,7 @@ export default async function Analytics() {
           <h2 className="mb-3 font-semibold">Platform analytics</h2>
           {zernioEnabled() ? (
             <p className="text-sm text-muted">Posts published from Presence pull impressions, likes, comments and shares automatically every 6 hours for 30 days. {ins.drafts.filter((d) => d.data.metrics?.source === "zernio").length} posts synced so far. Posts you made by hand still take numbers you type in.</p>
-          ) : <Connect what="your social accounts">Once your accounts are connected in My brand, results come in by themselves. Until then, type in the numbers by hand and Pip still learns from them.</Connect>}
+          ) : <Connect what="your social accounts">Once your accounts are connected on the Post page, results come in by themselves. Until then, type in the numbers by hand and Pip still learns from them.</Connect>}
         </section>
         <section className="card p-5">
           <h2 className="mb-3 font-semibold">Weekly report email</h2>

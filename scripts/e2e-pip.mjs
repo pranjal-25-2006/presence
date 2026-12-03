@@ -88,7 +88,7 @@ ok(r.intent === "autofill", "fill the queue", r.reply);
 
 // "how do I…": Pip shows where, on the right page
 r = await pip("how do I connect Instagram?", { path: "/calendar" });
-ok(r.intent === "guide" && r.actions.some((a) => a.type === "navigate" && a.href === "/brain#accounts") && r.actions.some((a) => a.type === "highlight" && a.target === "accounts"), "guide: goes to the page and points at the control", r.reply.slice(0, 60));
+ok(r.intent === "guide" && r.actions.some((a) => a.type === "navigate" && a.href === "/calendar#accounts") && r.actions.some((a) => a.type === "highlight" && a.target === "accounts"), "guide: goes to the page and points at the control", r.reply.slice(0, 60));
 r = await pip("where is the download button?", { path: "/videos/abc", projectId: "abc" });
 ok(r.intent === "guide" && r.actions.some((a) => a.type === "highlight" && a.target === "download") && !r.actions.some((a) => a.type === "navigate"), "guide: uses the page you're on for vague questions");
 r = await pip("how do I export the carousel PDF?", { path: "/home" });

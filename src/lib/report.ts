@@ -20,5 +20,5 @@ export async function weeklyReport(userId: string, name: string) {
     "",
     "Open Presence to approve the week.",
   ];
-  return { subject: ins.streak ? `${ins.streak} weeks in a row · your week in Presence` : "Your week in Presence", text: lines.join("\n") };
+  return { subject: ins.streak ? `${ins.streak} week${ins.streak === 1 ? "" : "s"} in a row · your week in Presence` : "Your week in Presence", text: lines.join("\n") };
 }

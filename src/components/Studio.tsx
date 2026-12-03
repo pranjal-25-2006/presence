@@ -7,7 +7,7 @@ import { parseBrief, type VideoPlan } from "@/lib/videoPlan";
 import { DETAIL_LABEL, detailsFromBrief, TEMPLATES, templateById, templateFor, type EditTemplate } from "@/lib/editTemplates";
 import EditComposer from "./EditComposer";
 import { CHUNK, Uploader } from "@/lib/upload";
-import { Icon as Iconify } from "@iconify/react";
+import { Iconify } from "@/lib/icons";
 
 /** The few details some edits need (product name, offer, call to action). Only shown when the edit needs them. */
 function DetailsCard({ tpl, details, setDetails, fromBrief }: {

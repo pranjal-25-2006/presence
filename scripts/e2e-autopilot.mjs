@@ -18,7 +18,7 @@ ok((await call("/api/auth/sign-up/email", { email, password: "autopilot-test-pas
 await call("/api/plan", { plan: "pro" });
 
 let r = await call("/api/autopilot", { action: "on" });
-ok(r.status === 400 && /Brand Brain/.test(r.body.error), "won't run on an empty Brand Brain", r.body?.error);
+ok(r.status === 400 && /brand profile/.test(r.body.error), "won't run on an empty Brand Brain", r.body?.error);
 
 await call("/api/brain", {
   role: "Founder", company: "Loopwork", audience: "first-time founders", cadence: 3, onboarded: true,

@@ -32,6 +32,10 @@ export const unauthorized = () => Response.json({ error: "Not signed in" }, { st
 export const bad = (error: string, status = 400) => Response.json({ error }, { status });
 
 /** Accounts listed in PRO_EMAILS (comma-separated) get Pro without paying: for the owner and testers while payments aren't connected. */
+/** The site owner: OWNER_EMAILS if set, else PRO_EMAILS (both comma-separated). Sees costs and setup status in Settings. */
+export const isOwner = (email: string) => process.env.NODE_ENV !== "production"
+  || (process.env.OWNER_EMAILS ?? process.env.PRO_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email.toLowerCase());
+
 const proByEmail = (email: string) => (process.env.PRO_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email.toLowerCase());
 
 export async function loadBrain(me: Me): Promise<{ brain: BrainData; plan: PlanId }> {
