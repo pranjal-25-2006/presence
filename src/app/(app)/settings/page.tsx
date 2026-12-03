@@ -7,7 +7,7 @@ import { emailEnabled } from "@/lib/email";
 import { enginePython } from "@/lib/jobs";
 import { publisherStatus } from "@/lib/publish";
 import { zernioEnabled } from "@/lib/zernio";
-import { PLANS, UNIT_COST_USD, loadBrain, monthUsage, requireUser, type PlanId } from "@/lib/server";
+import { PLANS, UNIT_COST_USD, isOwner, loadBrain, monthUsage, requireUser, type PlanId } from "@/lib/server";
 
 export default async function Settings() {
   const me = await requireUser();
@@ -16,6 +16,7 @@ export default async function Settings() {
   const limits = PLANS[plan].limits;
   const rows: [string, "post" | "carousel" | "video" | "quote"][] = [["Text posts", "post"], ["Carousels", "carousel"], ["Videos", "video"], ["Quote cards", "quote"]];
   const totalCost = Object.values(usage).reduce((s, u) => s + u.cost, 0);
+  const owner = isOwner(me.email);
   return (
     <>
       <PageHead kicker="Settings" title={<>Plan &amp; <span className="serif normal-case text-accent">account</span></>} hint="Your plan, your account, and downloading or deleting your data." />
@@ -40,11 +41,14 @@ export default async function Settings() {
         </section>
         <section className="card grid content-start gap-3 p-5">
           <p className="tag">Upgrade</p>
-          <Connect what="payments">Razorpay (India, UPI) and a merchant of record (Paddle or similar) for international cards. Both need business accounts, which haven&apos;t been created yet.</Connect>
+          {owner
+            ? <Connect what="payments">Razorpay (India, UPI) and a merchant of record (Paddle or similar) for international cards. Both need business accounts, which haven&apos;t been created yet.</Connect>
+            : <p className="text-sm text-muted">Paid plans open soon. Everything on your plan keeps working in the meantime.</p>}
           <SettingsActions plan={plan} plans={Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, v.name])) as Record<PlanId, string>} dev={process.env.NODE_ENV !== "production"} email={me.email} avatarConsent={!!brain.consent?.avatar} />
         </section>
       </div>
 
+      {owner && <>
       <section className="card mt-6 p-5">
         <p className="tag mb-3">Cost to serve (internal)</p>
         <p className="mb-3 text-sm text-muted">So prices stay above cost. AI from real token counts; video and renders are estimates for local compute.</p>
@@ -72,6 +76,7 @@ export default async function Settings() {
           <p>Posting from Presence: {zernioEnabled() ? `on · publisher ${publisherStatus().running ? "running" : "not started"}${publisherStatus().lastRun ? `, last run ${new Date(publisherStatus().lastRun!).toLocaleTimeString()}` : ""}` : "off (add ZERNIO_API_KEY)"}</p>
         </div>
       </details>
+      </>}
     </>
   );
 }

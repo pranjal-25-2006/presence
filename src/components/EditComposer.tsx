@@ -1,7 +1,7 @@
 "use client";
 // The edit composer: one box, like the agent editors (Vizard, Cardboard). Drop footage in, say what you
 // want, set the few things that matter from the pills along the bottom, press Edit.
-import { Icon as Iconify } from "@iconify/react";
+import { Iconify } from "@/lib/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LOOK_LABEL, MUSIC_LABEL, STYLE_LABEL, type VideoPlan } from "@/lib/videoPlan";
 import { TEMPLATES, type EditTemplate } from "@/lib/editTemplates";

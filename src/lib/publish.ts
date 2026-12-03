@@ -42,7 +42,7 @@ export async function checkDraft(d: Draft, accounts: Account[]): Promise<string[
   for (const a of accounts) {
     const p = PLATFORMS[a.platform];
     const label = p?.label ?? a.platform;
-    if (!a.active) problems.push(`${label} (${a.username}) is disconnected. Reconnect it in My brand.`);
+    if (!a.active) problems.push(`${label} (${a.username}) is disconnected. Reconnect it on the Post page.`);
     const hasMedia = ["carousel", "quote", "script", "video"].includes(d.kind);
     if (p?.needsMedia && !hasMedia) problems.push(`${label} needs an image or video. Make a quote card, carousel or video from this idea and post that.`);
     if (["linkedin", "x", "instagram"].includes(d.kind) && p && d.body.length > p.maxText) problems.push(`Too long for ${label}: ${d.body.length} of ${p.maxText} characters.`);

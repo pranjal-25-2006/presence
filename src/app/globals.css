@@ -341,3 +341,6 @@ a.link, .link { color: var(--accent-2); text-underline-offset: 3px; }
 @media (max-width: 640px) {
   .flow-step { flex-direction: column; align-items: flex-start; gap: .3rem; padding: .45rem .5rem; font-size: .78rem; }
 }
+
+/* grid items never grow wider than their column (long slide titles, file names and URLs pushed pages sideways on phones) */
+.grid > * { min-width: 0; }

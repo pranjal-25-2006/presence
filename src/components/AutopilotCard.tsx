@@ -28,7 +28,7 @@ export default function AutopilotCard() {
     try {
       const r = await api<{ note?: string; approved?: number; moved?: number; autoPost?: boolean }>("/api/autopilot", { method: "POST", body: { action, ids } });
       if (action === "approve") {
-        setMsg(`Approved ${r.approved}. ${r.autoPost ? "They'll post themselves on the day." : "They're on the calendar; connect accounts in My brand to post automatically."}${r.moved ? ` ${r.moved} moved to tomorrow because the day had passed.` : ""}`);
+        setMsg(`Approved ${r.approved}. ${r.autoPost ? "They'll post themselves on the day." : "They're on the calendar; connect your accounts on the Post page to post automatically."}${r.moved ? ` ${r.moved} moved to tomorrow because the day had passed.` : ""}`);
       } else if (r.note) setMsg(r.note);
       await load();
       router.refresh();

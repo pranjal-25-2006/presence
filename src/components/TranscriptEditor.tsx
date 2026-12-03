@@ -2,7 +2,7 @@
 // Edit the video by editing its words (like Descript / Vizard): click a word to cut it, click a greyed
 // word Pip removed to bring it back, click outside words to make the clip start earlier or end later,
 // and switch to "Fix captions" to correct a misheard word. Apply re-renders the clip in every format.
-import { Icon as Iconify } from "@iconify/react";
+import { Iconify } from "@/lib/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 

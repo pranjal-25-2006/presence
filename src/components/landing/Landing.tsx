@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Icon as Iconify } from "@iconify/react";
+import { Iconify } from "@/lib/icons";
 import Pip3D from "@/components/pip/Pip3D";
 import type { PipState } from "@/components/pip/pipModel";
 import { PipAvatar } from "@/components/pip/AskPip";

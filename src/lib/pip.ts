@@ -228,19 +228,19 @@ export async function runPip(me: Me, brain: BrainData, plan: PlanId, message: st
         const { approveWeek, draftWeek, setAutopilot } = await import("@/lib/autopilot");
         if (route.autopilot === "off") {
           await setAutopilot(me, brain, false);
-          return { reply: "Autopilot is off. I won't draft your week on Mondays any more; turn it back on from This week.", mood: "idle", actions: [{ type: "refresh" }], intent: "autopilot" };
+          return { reply: "Autopilot is off. I won't draft your week on Mondays any more; turn it back on from Home.", mood: "idle", actions: [{ type: "refresh" }], intent: "autopilot" };
         }
         if (route.autopilot === "approve") {
           const r = await approveWeek(me, plan);
           if (!r.approved) return { reply: "Nothing from autopilot is waiting for approval this week. Say \"draft my week\" and I'll write it.", mood: "idle", actions: [], intent: "autopilot" };
-          return { reply: `Approved ${r.approved}. ${r.autoPost ? "They'll post themselves on the day." : "They're scheduled on the calendar; connect your accounts in My brand to post automatically."}`, mood: "happy", actions: [{ type: "navigate", href: "/calendar" }, { type: "refresh" }], intent: "autopilot" };
+          return { reply: `Approved ${r.approved}. ${r.autoPost ? "They'll post themselves on the day." : "They're scheduled on the calendar; connect your accounts on the Post page to post automatically."}`, mood: "happy", actions: [{ type: "navigate", href: "/calendar" }, { type: "refresh" }], intent: "autopilot" };
         }
         if (route.autopilot === "on") await setAutopilot(me, brain, true);
         const r = await draftWeek(me, brain, plan);
         brain.autopilot = { ...(brain.autopilot ?? { on: route.autopilot === "on" }), lastWeek: isoWeek(), lastRun: new Date().toISOString(), lastNote: r.note };
         await saveBrain(me, brain);
         const lead = route.autopilot === "on" ? "Autopilot is on: I'll draft your week every Monday. " : "";
-        return { reply: lead + r.note + (r.made.length ? " Approve them all from This week, or open each one first." : ""), mood: r.made.length ? "happy" : "idle", actions: r.made.length ? [{ type: "navigate", href: "/home" }, { type: "refresh" }] : [{ type: "refresh" }], intent: "autopilot" };
+        return { reply: lead + r.note + (r.made.length ? " Approve them all from Home, or open each one first." : ""), mood: r.made.length ? "happy" : "idle", actions: r.made.length ? [{ type: "navigate", href: "/home" }, { type: "refresh" }] : [{ type: "refresh" }], intent: "autopilot" };
       }
       case "tour":
         return { reply: "Let me show you around: five stops, about a minute.", mood: "happy", actions: [{ type: "tour" }], intent: "tour" };

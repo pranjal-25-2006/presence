@@ -44,6 +44,20 @@ export default function PipDock() {
   }, []);
   useEffect(() => { setOpen(false); }, [path]);
 
+  // on a phone the round button sat on top of buttons at the right edge (Write, Approve…):
+  // it slides away while you scroll down and comes back when you scroll up or stop near the end
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const atEnd = y + window.innerHeight >= document.documentElement.scrollHeight - 8;
+      if (Math.abs(y - last) > 6) { setTucked(y > last && y > 80 && !atEnd); last = y; }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   if (hidden) return null;
   return (
     <>
@@ -58,8 +72,8 @@ export default function PipDock() {
         </div>
       )}
       <button data-pip="pip-dock" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Ask Pip (Ctrl+K)"
-        className={`pip-dock ${offPhone ? "max-lg:hidden" : ""} fixed bottom-20 right-4 z-50 grid h-16 w-16 place-items-center rounded-full border border-line bg-surface shadow-[0_20px_40px_-18px_#000] transition hover:border-accent lg:bottom-6 lg:right-6`}>
-        <PipAvatar mood={open ? "happy" : "idle"} size={50} />
+        className={`pip-dock ${offPhone ? "max-lg:hidden" : ""} ${tucked && !open ? "max-lg:pointer-events-none max-lg:translate-x-24 max-lg:opacity-0" : ""} fixed bottom-20 right-3 z-50 grid h-14 w-14 place-items-center rounded-full border border-line bg-surface shadow-[0_20px_40px_-18px_#000] transition duration-300 hover:border-accent lg:bottom-6 lg:right-6 lg:h-16 lg:w-16`}>
+        <PipAvatar mood={open ? "happy" : "idle"} size={44} />
       </button>
     </>
   );
