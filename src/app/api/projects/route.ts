@@ -3,7 +3,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { apiUser, bad, checkLimit, LimitError, loadBrain, projectDir, unauthorized } from "@/lib/server";
+import { apiUser, bad, LimitError, loadBrain, needCredits, PLANS, projectDir, unauthorized } from "@/lib/server";
 import { defaultPlan, parseBrief, sanitizePlan } from "@/lib/videoPlan";
 import { templateById } from "@/lib/editTemplates";
 
@@ -35,14 +35,15 @@ export async function POST(req: Request) {
   if (!me) return unauthorized();
   const body = await req.json().catch(() => ({}));
   const { brain, plan: tier } = await loadBrain(me);
+  const tpl = templateById(body.template) ?? (body.editType === "clips" ? templateById("podcast-clips") : templateById("talking-head-pro"))!;
+  const editType = tpl.kind;
+  // credits are spent when the video starts rendering; check now so nobody uploads a big file for nothing
   try {
-    await checkLimit(me.id, tier, "video");
+    await needCredits(me.id, editType === "clips" ? "clips" : "video");
   } catch (e) {
     if (e instanceof LimitError) return bad(e.message, 402);
     throw e;
   }
-  const tpl = templateById(body.template) ?? (body.editType === "clips" ? templateById("podcast-clips") : templateById("talking-head-pro"))!;
-  const editType = tpl.kind;
   const str = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
   const d = (body.details && typeof body.details === "object" ? body.details : {}) as Record<string, unknown>;
   const details = {
@@ -71,7 +72,7 @@ export async function POST(req: Request) {
     brand: {
       name: k.name, title: k.title, handle: k.handle, cta: k.cta, accent: k.accent, background: k.background,
       lower_third: plan.lowerThird, intro: editType !== "clips" && plan.intro, outro: editType !== "clips" && plan.outro,
-      watermark: tier === "free",
+      watermark: PLANS[tier].watermark,
     },
   });
   return Response.json({ id });

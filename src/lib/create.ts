@@ -4,7 +4,8 @@ import { db, schema } from "@/db";
 import type { DraftData } from "@/db/schema";
 import { AiOff, aiCarousel, aiEnabled, aiWrite, WRITER } from "@/lib/ai";
 import { BrainData, lintDraft } from "@/lib/brain";
-import { checkLimit, Me, PlanId, recordUsage } from "@/lib/server";
+import { Me, PlanId, refundCredits, spendCredits } from "@/lib/server";
+import type { CreditAction } from "@/lib/plans";
 import { templateCarousel, templatePost } from "@/lib/templates";
 
 export type IdeaLike = { id?: string; title: string; hook: string; angle: string; type: string; pillar: string; format?: string };
@@ -12,13 +13,22 @@ export type IdeaLike = { id?: string; title: string; hook: string; angle: string
 export const TEXT_KINDS = ["linkedin", "x", "thread", "instagram", "script"];
 export const ALL_KINDS = [...TEXT_KINDS, "carousel", "quote"];
 
-const meterOf = (kind: string) => (kind === "carousel" ? "carousel" : kind === "quote" ? "quote" : kind === "script" ? null : "post");
+/** What making this draft costs: AI writing costs more than a post built from a template. */
+const priceOf = (kind: string, ai: boolean): CreditAction => (kind === "quote" ? "quote" : kind === "carousel" ? (ai ? "carousel" : "post_basic") : ai ? "post" : "post_basic");
 
 /** Writes a new draft in any format from an idea: AI in their voice when connected, else a template from their own words. */
-export async function createDraft(me: Me, brain: BrainData, plan: PlanId, kind: string, idea: IdeaLike, extra: Partial<DraftData> = {}) {
-  const meter = meterOf(kind);
-  if (meter) await checkLimit(me.id, plan, meter);
+export async function createDraft(me: Me, brain: BrainData, _plan: PlanId, kind: string, idea: IdeaLike, extra: Partial<DraftData> = {}) {
   const ai = aiEnabled();
+  const receipt = await spendCredits(me.id, priceOf(kind, ai), kind);
+  try {
+    return await writeDraft(me, brain, kind, idea, extra, ai);
+  } catch (e) {
+    await refundCredits(receipt);
+    throw e;
+  }
+}
+
+async function writeDraft(me: Me, brain: BrainData, kind: string, idea: IdeaLike, extra: Partial<DraftData>, ai: boolean) {
   let body = "";
   let data: DraftData = { ...extra };
   let title = idea.title;
@@ -51,7 +61,6 @@ export async function createDraft(me: Me, brain: BrainData, plan: PlanId, kind: 
     pillar: idea.pillar ?? "", ideaType: idea.type ?? "",
   });
   if (idea.id) await db.update(schema.idea).set({ status: "used" }).where(and(eq(schema.idea.id, idea.id), eq(schema.idea.userId, me.id)));
-  if (meter) await recordUsage(me.id, meter, kind);
   return id;
 }
 

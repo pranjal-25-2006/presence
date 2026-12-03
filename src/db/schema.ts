@@ -53,7 +53,8 @@ export const verification = pgTable("verification", {
 export const brain = pgTable("brain", {
   userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
   data: jsonb("data").$type<BrainData>().notNull(),
-  plan: text("plan").notNull().default("free"), // free | pro | pro_avatar | team
+  plan: text("plan").notNull().default("free"), // free | starter | pro | studio (older rows: pro_avatar, team)
+  bonusCredits: integer("bonus_credits").notNull().default(0), // extra credits (gifts, top-ups); never expire
   publisherProfileId: text("publisher_profile_id"), // this user's profile at the posting service (Zernio)
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -197,6 +198,8 @@ export const usage = pgTable("usage", {
   tokensIn: integer("tokens_in").notNull().default(0),
   tokensOut: integer("tokens_out").notNull().default(0),
   costUsd: real("cost_usd").notNull().default(0),
+  credits: integer("credits").notNull().default(0),       // credits this action used
+  fromBonus: integer("from_bonus").notNull().default(0),  // of which taken from bonus credits
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

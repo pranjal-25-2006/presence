@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: "We turn what you know into posts, carousels and videos that sound and look like you.",
 };
 
-export const viewport: Viewport = { themeColor: "#0f0e0d", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#09090b", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

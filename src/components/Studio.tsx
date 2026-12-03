@@ -170,7 +170,7 @@ export default function Studio({ draft, startUpload, base, plan, initialBrief, i
         progress={pct} status={status} thinking={thinking} />
       {err && <p className="note warn" role="alert">{err}</p>}
       <DetailsCard tpl={tpl} details={details} setDetails={setDetails} fromBrief={fromBrief} />
-      {plan === "free" && <p className="-mt-2 text-xs text-muted">Free plan: 1 video a month, with a small watermark.</p>}
+      <p className="-mt-2 text-xs text-muted">A video uses 25 credits; a long video cut into clips uses 60.{plan === "free" ? " On the Free plan videos get a small watermark." : ""}</p>
 
       {recording && canRecord && (
         <section ref={recorderRef} aria-label="Record" className="scroll-mt-6">

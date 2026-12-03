@@ -1,5 +1,7 @@
+import { and, eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { appUrl, withProfile } from "@/lib/social";
-import { apiUser, bad, unauthorized } from "@/lib/server";
+import { apiUser, bad, loadBrain, PLANS, unauthorized } from "@/lib/server";
 import { connectUrl, PLATFORMS, ZernioError } from "@/lib/zernio";
 
 // { platform } -> { url } to send the browser to. The platform's own login page asks the user to approve.
@@ -10,6 +12,15 @@ export async function POST(req: Request) {
   // come back to where they started: the Post page, a finished video, or the brand profile
   const page = back === "/calendar" || (typeof back === "string" && /^\/videos\/[A-Za-z0-9_-]{1,64}$/.test(back)) ? back : "/brain";
   if (!(platform in PLATFORMS)) return bad("Unknown platform");
+  // each connected account costs us every month, so plans include a set number
+  const { plan } = await loadBrain(me);
+  const max = PLANS[plan].accounts;
+  if (!max) return bad(`Posting from Presence is on the Pro and Studio plans. On ${PLANS[plan].name}, copy each post and paste it into the app.`, 402);
+  const have = await db.select({ platform: schema.socialAccount.platform }).from(schema.socialAccount)
+    .where(and(eq(schema.socialAccount.userId, me.id), eq(schema.socialAccount.active, true)));
+  if (have.length >= max && !have.some((a) => a.platform === platform)) {
+    return bad(`${PLANS[plan].name} includes ${max} connected accounts and you have ${have.length}. Disconnect one first${plan === "studio" ? "" : ", or upgrade in Settings"}.`, 402);
+  }
   try {
     const url = await withProfile(me.id, me.name, (profileId) => connectUrl(platform, profileId, `${appUrl()}${page}?connected=${platform}#accounts`));
     return Response.json({ url });

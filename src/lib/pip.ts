@@ -2,7 +2,7 @@
 // does it, and answers in one or two plain sentences with what changed and where to look.
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { ActionError, autofill, editDraft, editVideo, generateIdeas, saveIdeas } from "@/lib/actions";
+import { ActionError, autofill, editDraft, editVideo, generateIdeas, paid, saveIdeas } from "@/lib/actions";
 import { aiChatOnce, aiEnabled, aiRoute, PIP_INTENTS, type ChatFile } from "@/lib/ai";
 import { excerpt, mineIdeas, postsFrom, type LoadedAttachment } from "@/lib/attachments";
 import { analyzeVoice, isoWeek, type BrainData } from "@/lib/brain";
@@ -208,7 +208,7 @@ async function withFiles(me: Me, brain: BrainData, plan: PlanId, msg: string, ro
   // anything else about the files: a question (needs AI), or explain what's possible
   if (route.intent === "chat" || route.intent === "help") {
     if (!aiEnabled()) return { reply: `To answer questions about a file I need AI writing, which isn't switched on yet. ${FILE_HELP}`, mood: "thinking", actions: [], intent: "chat" };
-    return { reply: await aiChatOnce(me.id, brain, msg, chatFiles(files)), mood: "talk", actions: [], intent: "chat" };
+    return { reply: await paid(me.id, "chat", "file question", () => aiChatOnce(me.id, brain, msg, chatFiles(files))), mood: "talk", actions: [], intent: "chat" };
   }
   return null;
 }
@@ -264,7 +264,7 @@ export async function runPip(me: Me, brain: BrainData, plan: PlanId, message: st
         return { reply: HELP, mood: "talk", actions: [], intent: "help" };
       case "chat": {
         if (!aiEnabled()) return { reply: "I can answer open questions once AI writing is switched on. Right now I can still write, edit, schedule and make videos for you: try “write a post about …”.", mood: "thinking", actions: [], intent: "chat" };
-        const answer = await aiChatOnce(me.id, brain, msg);
+        const answer = await paid(me.id, "chat", "pip", () => aiChatOnce(me.id, brain, msg));
         return { reply: answer, mood: "talk", actions: [], intent: "chat" };
       }
       case "navigate": {

@@ -8,7 +8,7 @@ import { defaultTargets, SUITS } from "@/lib/platforms";
 export { defaultTargets, SUITS };
 import { draftFileBase, draftPdf, draftPngs } from "@/lib/exporter";
 import { normalizeBrain, type BrainData } from "@/lib/brain";
-import { PLANS, projectDir, recordUsage, type PlanId } from "@/lib/server";
+import { LimitError, normalizePlan, PLANS, projectDir, refundCredits, spendCredits, type PlanId } from "@/lib/server";
 import { viaWorker, workerClip } from "@/lib/worker";
 import {
   accountIdOf, createPost, getPost, PLATFORMS, postAnalytics, uploadMedia, zernioEnabled, ZernioError,
@@ -19,7 +19,7 @@ type Draft = typeof schema.draft.$inferSelect;
 type Account = typeof schema.socialAccount.$inferSelect;
 
 
-export const canAutoPost = (plan: PlanId) => plan !== "free";
+export const canAutoPost = (plan: PlanId) => PLANS[plan].accounts > 0;
 
 
 export class PublishError extends Error {}
@@ -152,13 +152,18 @@ export async function publishDraft(draftId: string): Promise<PublishState> {
   if (!d) throw new PublishError("Draft not found.");
   if (d.data.publish?.status === "publishing") return d.data.publish;
   const row = await db.query.brain.findFirst({ where: eq(schema.brain.userId, d.userId) });
-  const plan = (row?.plan as PlanId) || "free";
-  if (!canAutoPost(plan)) throw new PublishError(`Posting from Presence is on paid plans. On ${PLANS[plan].name}, copy and post by hand.`);
+  const plan = normalizePlan(row?.plan);
+  if (!canAutoPost(plan)) throw new PublishError(`Posting from Presence is on the Pro and Studio plans. On ${PLANS[plan].name}, copy and post by hand.`);
   const brain = normalizeBrain(row?.data);
   const all = await db.select().from(schema.socialAccount).where(eq(schema.socialAccount.userId, d.userId));
   const accounts = all.filter((a) => (d.data.targets ?? []).includes(a.id));
   const problems = await checkDraft(d, accounts);
   if (problems.length) throw new PublishError(problems.join(" "));
+  if (accounts.length > PLANS[plan].accounts) throw new PublishError(`${PLANS[plan].name} posts to ${PLANS[plan].accounts} accounts at a time. Pick fewer accounts, or upgrade in Settings.`);
+  // 2 credits per account; given back if the post fails
+  let receipt: string;
+  try { receipt = await spendCredits(d.userId, "publish", accounts.map((a) => a.platform).join(","), accounts.length); }
+  catch (e) { throw new PublishError(e instanceof LimitError ? e.message : "Couldn't check your credits."); }
 
   const attempts = (d.data.publish?.attempts ?? 0) + 1;
   let state: PublishState = { provider: "zernio", status: "publishing", at: new Date().toISOString(), attempts };
@@ -167,8 +172,9 @@ export async function publishDraft(draftId: string): Promise<PublishState> {
     const body = await buildPost(d, brain, accounts);
     const { post } = await createPost({ ...body, publishNow: true }, `presence-${d.id}-${attempts}`);
     state = { ...stateFrom(post, state), at: state.at, attempts };
-    await recordUsage(d.userId, "publish", accounts.map((a) => a.platform).join(","), { costUsd: 0 });
+    if (state.status === "failed") await refundCredits(receipt);
   } catch (e) {
+    await refundCredits(receipt);
     const msg = e instanceof ZernioError || e instanceof PublishError ? e.message : e instanceof Error ? e.message : "Publishing failed.";
     state = { ...state, status: "failed", error: msg };
   }

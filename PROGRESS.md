@@ -1,6 +1,6 @@
 # Presence: build progress
 
-Last updated: 2026-11-30. Built from `PERSONAL-BRAND-STUDIO-PROMPT.md`.
+Last updated: 2026-12-03. Built from `PERSONAL-BRAND-STUDIO-PROMPT.md`.
 
 How to run:
 
@@ -26,7 +26,7 @@ whole video flow against the dev server. `python engine/test_brand.py` runs the 
 | 7 | Calendar + publishing: week/month, drag to schedule/reschedule, posting-time suggestions, queue auto-fill, copy/download + "mark as posted". **Auto-posting through Zernio**: connect LinkedIn / Instagram / X / YouTube / TikTok / Threads / Facebook from Brand Brain (one Zernio profile per user), pick accounts per draft, "Post now" or "Post automatically at the scheduled time", background loop (every 60 s, `src/instrumentation-node.ts`) publishes due drafts with up to 3 attempts, carousels go as a PDF to LinkedIn and PNGs elsewhere, videos go in the right shape per platform (9:16 Instagram/YouTube/TikTok, 4:5 LinkedIn) with a YouTube title, X threads as thread items, signed webhook endpoint `/api/webhooks/zernio`, results pulled every 6 h for 30 days into the learning loop. Auto-posting is a paid-plan feature | Done; **real Zernio not tested (no key)** | `scripts/e2e-publish.mjs` against `scripts/fake-zernio.mjs` (built from Zernio's docs): 20/20 pass, including refusals (unfilled brackets, text-only to Instagram, free plan), auto-post by the background loop, analytics sync, webhook signature + dedupe. Request bodies checked by hand |
 | 8 | Long video → clips + posts: "Long video → clips" mode in the Studio reuses the engine's clip picker; per clip: write a post, quote card from the transcript, mine ideas | Done (mining needs AI) | Not run end-to-end on a long video |
 | 9 | Analytics + learning loop + weekly email + streaks: streak, posted by pillar/format/type, manual results entry, insights only from real numbers (≥2 posts per group, ≥1.3× average), fed into next week's AI ideas; edit-distance tracking; weekly report preview, sends via Resend when keys set | Done (platform analytics need APIs) | Metrics entry via API |
-| 10 | Billing and plan limits: Free/Pro/Pro+Avatar/Team limits enforced (402 with an upgrade message), usage + internal cost table in Settings, dev-only plan switcher | Limits done; **payments not connected** (Razorpay / Paddle need business accounts) | Free limit hit after 5 posts |
+| 10 | Billing: **credits** (Dec 2026). Plans Free ₹0 / 60 credits, Starter ₹499 / 500, Pro ₹1,499 / 1,500 + 2 auto-post accounts, Studio ₹3,999 / 4,000 + 5 accounts (`src/lib/plans.ts`). Every action spends credits (post 8, carousel 12, ideas 10, Pip answer 4, AI edit 4, quote 1, video 25, clips 60, video change 5, posting 2 per account; template posts with AI off 1); failed work refunds. Monthly credits reset on the 1st, bonus credits never expire; site owner can give credits in Settings. Owner-only cost and profit per plan in Settings (`src/lib/economics.ts`) | Credits done; **payments not connected** (needs Razorpay business account + checkout that adds credits) | Spent all 60 Free credits (61st refused with 402), owner gift of 100 bonus credits, spend from bonus |
 | 11 | Avatar videos | Consent flow (recorded with timestamp, withdrawable) only. **Provider integration not built** | Consent API |
 | 12 | Teams and approvals | Not started | |
 

@@ -72,6 +72,9 @@ create table if not exists usage (
   tokens_in integer not null default 0, tokens_out integer not null default 0, cost_usd real not null default 0,
   created_at timestamp not null default now());
 alter table brain add column if not exists publisher_profile_id text;
+alter table brain add column if not exists bonus_credits integer not null default 0;
+alter table usage add column if not exists credits integer not null default 0;
+alter table usage add column if not exists from_bonus integer not null default 0;
 alter table project add column if not exists plan jsonb;
 alter table project add column if not exists template text;
 alter table project add column if not exists details jsonb not null default '{}'::jsonb;

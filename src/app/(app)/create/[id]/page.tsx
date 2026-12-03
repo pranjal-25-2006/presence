@@ -20,6 +20,6 @@ export default async function DraftPage({ params }: { params: Promise<{ id: stri
   const row = JSON.parse(JSON.stringify(d)) as DraftRow;
   return (
     <DraftEditor key={d.id} draft={row} siblings={siblings} kit={brain.kit} ai={aiEnabled()} videos={videos}
-      avatar={{ consent: !!brain.consent?.avatar, provider: !!process.env.HEYGEN_API_KEY, planAllows: PLANS[plan].avatar }} />
+      avatar={{ consent: !!brain.consent?.avatar, provider: !!process.env.HEYGEN_API_KEY, planAllows: plan === "studio" }} />
   );
 }
