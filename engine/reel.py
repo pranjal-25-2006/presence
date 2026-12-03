@@ -236,6 +236,41 @@ def auto_sfx(plan, shot_starts, speech_end, total):
 
 
 # ------------------------------------------------------------------ main
+# ------------------------------------------------------------------ transitions
+# names people use -> ffmpeg xfade transitions
+TRANSITIONS = {"dissolve": "dissolve", "fade": "fade", "flash": "fadewhite", "wipe": "wipeleft",
+               "slide": "slideleft", "zoom": "zoomin"}
+
+
+def transition_name(value):
+    """The xfade name for a plan's "transition", or None for straight cuts."""
+    return TRANSITIONS.get(str(value or "").strip().lower())
+
+
+def join_with_transitions(paths, durs, name, out, cwd, length=0.35):
+    """Joins rendered shots with a transition between each pair, without changing timing.
+    Every shot but the last holds its final frame a little longer, and each transition starts exactly
+    where the next shot used to start, so the total length, captions and music all stay where they were."""
+    xf = transition_name(name)
+    inputs, fc = [], []
+    pads = []
+    for k in range(len(paths) - 1):
+        # short beat cuts get a shorter transition so the picture never turns to mush
+        pads.append(round(max(0.08, min(length, 0.4 * min(durs[k], durs[k + 1]))), 3))
+    for k, p in enumerate(paths):
+        inputs += ["-i", str(p)]
+        pad = f",tpad=stop_mode=clone:stop_duration={pads[k]}" if k < len(pads) else ""
+        fc.append(f"[{k}:v]settb=AVTB,fps=30,format=yuv420p{pad}[v{k}]")
+    last, t = "v0", 0.0
+    for k in range(1, len(paths)):
+        t += durs[k - 1]
+        fc.append(f"[{last}][v{k}]xfade=transition={xf}:duration={pads[k - 1]}:offset={t:.3f}[j{k}]")
+        last = f"j{k}"
+    run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", ";".join(fc), "-map", f"[{last}]",
+         "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "15", str(out)], cwd)
+    return out
+
+
 def build(plan_path):
     plan_path = Path(plan_path).resolve()
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
@@ -268,7 +303,7 @@ def build(plan_path):
     fg_w, fg_h = W, plan.get("frame", {}).get("height", 1050)
     box_y = (H - fg_h) // 2
     burned = {k for k, v in plan["sources"].items() if isinstance(v, dict) and v.get("burned_captions")}
-    paths, starts, spans, t = [], [], [], 0.0
+    paths, starts, spans, durs, t = [], [], [], [], 0.0
     for n, sh in enumerate(plan["shots"]):
         if "card" in sh or "image" in sh:
             # generated cutaways: a kinetic text card, or a freely licensed stock image (falls back to a card)
@@ -289,6 +324,7 @@ def build(plan_path):
             paths.append(out)
             starts.append(t)
             spans.append((t, t + d, W / 2))
+            durs.append(d)
             print(f"shot {n:02d}  {'image' if img else 'card':>5}  {sh.get('image') or sh.get('card')}")
             t += d
             continue
@@ -296,11 +332,16 @@ def build(plan_path):
         paths.append(out)
         starts.append(t)
         spans.append((t, t + d, center_x if sh["src"] in burned else W / 2))
+        durs.append(d)
         print(f"shot {n:02d} {sh['src']:>6} {sh['in']:6.2f}-{sh['out']:6.2f}  crop x={cx}"
               + (f"  captions follow to x={center_x:.0f}" if sh["src"] in burned else ""))
         t += d
     total = t
     (seg / "list.txt").write_text("".join(f"file '{p.name}'\n" for p in paths))
+    joined = None
+    if transition_name(plan.get("transition")) and len(paths) > 1:
+        joined = join_with_transitions(paths, durs, plan["transition"], seg / "joined.mp4", work)
+        print(f"joined {len(paths)} shots with {plan['transition']} transitions")
 
     def x_at(tt):
         for a, b, x in spans:
@@ -356,7 +397,8 @@ def build(plan_path):
          "-t", f"{total:.3f}", *wav, str(aud / "mix.wav")], work)
 
     out = work / plan.get("out", "reel.mp4")
-    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(seg / "list.txt"), "-i", str(aud / "mix.wav"),
+    video_in = ["-i", str(joined)] if joined else ["-f", "concat", "-safe", "0", "-i", str(seg / "list.txt")]
+    run(["ffmpeg", "-y", "-v", "error", *video_in, "-i", str(aud / "mix.wav"),
          "-filter_complex", f"[0:v]subtitles={ass.name},{'vignette=angle=PI/5,' if fmt.TALL else ''}format=yuv420p[v]", "-map", "[v]", "-map", "1:a",
          "-t", f"{total:.3f}", "-c:v", "libx264", "-preset", "slow", "-crf", "18",
          "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)], work)

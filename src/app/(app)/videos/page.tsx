@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import MomentSearch from "@/components/MomentSearch";
 import { Icon, PageHead } from "@/components/ui";
 import { fmtDate } from "@/lib/client";
 import { requireUser } from "@/lib/server";
@@ -15,6 +16,7 @@ export default async function Videos() {
       <PageHead kicker="My videos" title={<>Your <span className="serif normal-case text-accent">videos</span></>} hint="Every video Pip has edited for you. Open one to watch, download or post it.">
         <Link href="/studio" className="btn btn-accent"><Icon name="studio" />Make a video</Link>
       </PageHead>
+      {rows.some((p) => p.status === "done") && <MomentSearch />}
       {rows.length === 0 ? <p className="note">No videos yet. Tap “Make a video” to record one or upload one from your phone.</p> : (
         <ul data-pip="videos" className="grid gap-2 sm:grid-cols-2">
           {rows.map((p) => (

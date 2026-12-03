@@ -45,5 +45,13 @@ p = copy.deepcopy(BASE)
 r, ch = edit_reel.apply(p, "make the sky purple", work)
 check(not ch and "didn't get" in r[0], "unknown request is explained, nothing changes")
 
+p = copy.deepcopy(BASE)
+r, ch = edit_reel.apply(p, "add wipe transitions", work)
+check(ch and p["transition"] == "wipe", "transitions can be added by name")
+r, ch = edit_reel.apply(p, "smoother cuts", work)
+check(p["transition"] == "dissolve", "smoother cuts means dissolves")
+r, ch = edit_reel.apply(p, "no transitions", work)
+check(p["transition"] == "cut", "no transitions goes back to cuts")
+
 print("ALL PASSED" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)

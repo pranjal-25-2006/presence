@@ -6,6 +6,7 @@ import { api } from "@/lib/client";
 import { Icon } from "./ui";
 import { QuickAsk, setPipClip, usePipDone } from "./pip/AskPip";
 import TranscriptEditor from "./TranscriptEditor";
+import ReviewShare from "./ReviewShare";
 import ReelPost from "./ReelPost";
 
 type Clip = { id: string; idx: number; file: string; hook: string | null; title: string | null; why: string | null; seconds: number | null; score?: { score: number; good: string[]; fix: string[] } };
@@ -14,10 +15,10 @@ type Live = { stage: string; stages: string[]; state: string } | null;
 type Edit = { state: string; message?: string; replies?: string[]; updated?: number };
 const CHIPS = ["faster", "add punch-in zooms", "clean up the audio", "film look", "karaoke captions", "bigger captions", "no music", "cut the first 2 seconds", "hide the lower third", "undo"];
 // footage edits (promo, launch, recap, day in the life) are cut to music: different knobs
-const FOOTAGE_CHIPS = ["faster", "hype music", "chill music", "no music", "no sound effects", "undo"];
+const FOOTAGE_CHIPS = ["faster", "dissolve transitions", "hype music", "no music", "no sound effects", "undo"];
 const FOOTAGE = ["promo", "launch", "montage", "travel"];
 
-export default function VideoEditor({ id }: { id: string }) {
+export default function VideoEditor({ id, clip: openClip }: { id: string; clip?: number }) {
   const router = useRouter();
   const [p, setP] = useState<Project | null>(null);
   const [live, setLive] = useState<Live>(null);
@@ -28,10 +29,14 @@ export default function VideoEditor({ id }: { id: string }) {
   const [err, setErr] = useState("");
   const [bust, setBust] = useState(0);
   const picked = useRef(false);
+  const player = useRef<HTMLVideoElement>(null);
 
   const load = useCallback(async () => {
     const j = await api<{ project: Project; live: Live; clips: Clip[]; edits: Record<string, Edit> }>(`/api/projects/${id}`);
     setP(j.project); setLive(j.live); setClips(j.clips);
+    // opened from "Find a moment": start on that clip
+    const asked = openClip ? j.clips.findIndex((c) => c.idx + 1 === openClip) : -1;
+    if (!picked.current && asked >= 0) { picked.current = true; setSel(asked); }
     // first time the clips arrive: start on the one with the strongest hook
     if (!picked.current && j.clips.length > 1 && j.clips.every((c) => c.score)) {
       picked.current = true;
@@ -43,7 +48,7 @@ export default function VideoEditor({ id }: { id: string }) {
       return j.edits;
     });
     return j;
-  }, [id]);
+  }, [id, openClip]);
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
@@ -151,7 +156,7 @@ export default function VideoEditor({ id }: { id: string }) {
             </div>
             <div className="grid place-items-center rounded-2xl border border-line bg-black p-2">
               {edit?.state === "running" ? <p className="py-32 text-muted" role="status">{edit.message?.startsWith("transcript:") ? "Applying your transcript edits…" : `Applying “${edit.message}”…`}</p>
-                : <video key={src(view)} src={src(view)} controls playsInline className="max-h-[70vh] w-auto max-w-full rounded-lg" />}
+                : <video ref={player} key={src(view)} src={src(view)} controls playsInline className="max-h-[70vh] w-auto max-w-full rounded-lg" />}
             </div>
             {p.status === "done" && edit?.state !== "running" && <ReelPost projectId={id} clip={clip.idx + 1} />}
             {clip.hook && <p className="text-sm"><span className="text-muted">Hook:</span> {clip.hook}</p>}
@@ -169,6 +174,11 @@ export default function VideoEditor({ id }: { id: string }) {
               <p className="text-xs text-muted">Edits apply to every format of this clip.</p>
             </div>
             <Covers id={id} clip={clip.idx + 1} hook={clip.hook ?? p.name} view={view} bust={bust} />
+            <ReviewShare id={id} onJump={(idx, t) => {
+              const k = clips.findIndex((c) => c.idx === idx);
+              if (k >= 0 && k !== sel) setSel(k);
+              setTimeout(() => { if (player.current) { player.current.currentTime = t; player.current.scrollIntoView({ block: "center", behavior: "smooth" }); } }, k !== sel ? 400 : 0);
+            }} />
             <div className="card grid gap-2 p-4" data-pip="download">
               <p className="tag">Download</p>
               {allFormats.map((a) => (

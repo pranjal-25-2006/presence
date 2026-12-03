@@ -3,7 +3,7 @@
 // want, set the few things that matter from the pills along the bottom, press Edit.
 import { Iconify } from "@/lib/icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LOOK_LABEL, MUSIC_LABEL, STYLE_LABEL, type VideoPlan } from "@/lib/videoPlan";
+import { LOOK_LABEL, MUSIC_LABEL, STYLE_LABEL, TRANSITIONS, TRANSITION_LABEL, type VideoPlan } from "@/lib/videoPlan";
 import { TEMPLATES, type EditTemplate } from "@/lib/editTemplates";
 
 export const FORMATS = [["9:16", "Reels · Shorts · TikTok"], ["4:5", "LinkedIn · Instagram feed"], ["1:1", "Square"], ["16:9", "YouTube"]] as const;
@@ -193,6 +193,11 @@ export default function EditComposer(p: {
         <Menu icon="solar:music-note-2-linear" label={MUSIC_LABEL[plan.music].replace(" music", "")} set={plan.music !== "none"} title="Music">
           {(close) => (Object.keys(MUSIC_LABEL) as VideoPlan["music"][]).map((k) => <Item key={k} on={plan.music === k} onClick={() => { p.setPlan({ music: k }); close(); }}>{MUSIC_LABEL[k]}</Item>)}
         </Menu>
+        {!speech && (
+          <Menu icon="solar:transfer-horizontal-linear" label={plan.transition && plan.transition !== "auto" ? TRANSITION_LABEL[plan.transition].replace(" transitions", "") : "Transitions"} set={!!plan.transition && plan.transition !== "auto"} title="Between shots" right>
+            {(close) => TRANSITIONS.map((k) => <Item key={k} on={(plan.transition ?? "auto") === k} onClick={() => { p.setPlan({ transition: k }); close(); }}>{TRANSITION_LABEL[k]}{k === "auto" && <small className="block text-xs text-muted">Dissolves for travel, clean cuts elsewhere</small>}</Item>)}
+          </Menu>
+        )}
         {speech && (
           <Menu icon="solar:pallete-2-linear" label={LOOK_LABEL[plan.look].replace(" look", "")} set={plan.look !== "none"} title="Colour look" right>
             {(close) => (Object.keys(LOOK_LABEL) as VideoPlan["look"][]).map((k) => <Item key={k} on={plan.look === k} onClick={() => { p.setPlan({ look: k }); close(); }}>{LOOK_LABEL[k]}</Item>)}
