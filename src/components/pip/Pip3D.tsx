@@ -110,7 +110,7 @@ export default function Pip3D({ state = "idle", follow = true, className = "", s
 
   return (
     <div ref={host} className={`${/\b(absolute|fixed)\b/.test(className) ? "" : "relative"} ${className}`} role="img" aria-label={label}>
-      {failed && <img src={`/pip/${state}.png?v=2`} alt="" className="h-full w-full object-contain" />}
+      {failed && <img src={`/pip/${state}.png?v=3`} alt="" className="h-full w-full object-contain" />}
     </div>
   );
 }

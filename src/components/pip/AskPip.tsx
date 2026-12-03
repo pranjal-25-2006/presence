@@ -12,7 +12,7 @@ type Turn = { me: string; pip?: string; mood?: PipMood; files?: string[] };
 export function PipAvatar({ mood = "idle", size = 48, className = "" }: { mood?: PipMood; size?: number; className?: string }) {
   return (
     <span className={`pip-float relative inline-block flex-none ${className}`} style={{ width: size, height: size }} aria-hidden>
-      <img src={`/pip/${mood}.png?v=2`} alt="" width={size} height={size} className="h-full w-full object-contain" draggable={false} />
+      <img src={`/pip/${mood}.png?v=3`} alt="" width={size} height={size} className="h-full w-full object-contain" draggable={false} />
     </span>
   );
 }

@@ -15,7 +15,7 @@ export default function Fan() {
         <p className="text-[.8rem] font-semibold leading-snug sm:text-sm">I hired too fast in year one.</p>
         <div className="mt-3 grid gap-1.5">{[90, 75, 85, 60, 70].map((w, i) => <i key={i} className="block h-1.5 rounded bg-line" style={{ width: `${w}%` }} />)}</div>
       </div>
-      <div className="fan-card fan-b" style={{ background: "#e8ff59", color: "#0b0b0d", borderColor: "#e8ff59" }}>
+      <div className="fan-card fan-b" style={{ background: "var(--accent)", color: "var(--on-accent)", borderColor: "var(--accent)" }}>
         <p className="mb-3 font-mono text-[.6rem] tracking-widest opacity-70">CAROUSEL · 1/8</p>
         <p className="display text-2xl sm:text-3xl">5 hiring mistakes</p>
         <p className="mt-2 text-xs opacity-70">Swipe →</p>
@@ -24,7 +24,7 @@ export default function Fan() {
         <p className="tag mb-3 !text-[.6rem]">Video · 4:5</p>
         <div className="mx-auto mt-1 h-16 w-16 rounded-full bg-[radial-gradient(circle_at_50%_40%,#cdb7a6_0_34%,#2a2a31_35%)] sm:h-20 sm:w-20" />
         <p className="display mt-3 text-center text-base sm:text-lg">HIRE <span className="text-accent">SLOW</span></p>
-        <p className="mt-2 w-fit bg-accent px-1.5 text-[.6rem] font-bold text-[#0b0b0d]">Your Name</p>
+        <p className="mt-2 w-fit bg-accent px-1.5 text-[.6rem] font-bold text-[var(--on-accent)]">Your Name</p>
       </div>
       <div className="fan-card fan-d">
         <p className="serif text-5xl leading-none text-accent">“</p>

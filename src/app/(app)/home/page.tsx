@@ -42,8 +42,7 @@ export default async function Home() {
   return (
     <div className="grid gap-6">
       <div>
-        <p className="tag mb-3">Home</p>
-        <h1 className="display text-4xl sm:text-6xl">Hi {first}. <span className="serif normal-case text-accent">Here&apos;s</span> your week.</h1>
+        <h1 className="display text-[2.1rem] sm:text-5xl">Hi {first}. <span className="serif normal-case text-accent">Here&apos;s</span> your week.</h1>
       </div>
 
       <FirstTour />
@@ -59,7 +58,7 @@ export default async function Home() {
           <ol className="mt-5 grid gap-2 text-sm">
             {steps.map((x, k) => (
               <li key={x.label} className={`flex items-center gap-3 ${x.done ? "text-muted line-through" : x === next ? "text-text" : "text-muted"}`}>
-                <span className={`grid h-6 w-6 flex-none place-items-center rounded-full border ${x.done ? "border-accent bg-accent text-[#0b0b0d]" : "border-line"}`}>
+                <span className={`grid h-6 w-6 flex-none place-items-center rounded-full border ${x.done ? "border-accent bg-accent text-[var(--on-accent)]" : "border-line"}`}>
                   {x.done ? <Icon name="check" className="h-3.5 w-3.5" /> : k + 1}
                 </span>
                 {x.label}
@@ -74,27 +73,27 @@ export default async function Home() {
 
       {!isNew && <AutopilotCard />}
 
-      {!isNew && <section className="grid gap-3 sm:grid-cols-3">
-        <div className="card p-5">
-          <p className="tag mb-3 flex items-center gap-2"><Icon name="flame" className="h-4 w-4 text-accent" />Streak</p>
-          <p className="display text-5xl">{ins.streak}<span className="ml-2 font-sans text-base normal-case text-muted">week{ins.streak === 1 ? "" : "s"} in a row</span></p>
-          <p className="mt-2 text-sm text-muted">{postedThisWeek ? `${postedThisWeek} posted this week.` : "Post one thing this week to keep it going."}</p>
-        </div>
-        <div className="card p-5">
-          <p className="tag mb-3">Scheduled</p>
-          <p className="display text-5xl">{thisWeek.length}<span className="ml-2 font-sans text-base normal-case text-muted">of {brain.cadence} planned</span></p>
-          <p className="mt-2 text-sm text-muted"><Link href="/calendar" className="underline underline-offset-4">Open the calendar</Link></p>
-        </div>
-        <div className="card p-5">
-          <p className="tag mb-3">Ideas waiting</p>
-          <p className="display text-5xl">{ideas.length}</p>
-          <p className="mt-2 text-sm text-muted"><Link href="/ideas" className="underline underline-offset-4">{ideas.length ? "Pick a few" : "Get this week's ideas"}</Link></p>
-        </div>
+      {!isNew && <section className="card grid grid-cols-3 divide-x divide-line overflow-hidden" aria-label="This week">
+        <Link href="/analytics" className="grid content-start gap-1 p-4 hover:bg-surface-2 sm:p-5">
+          <span className="tag flex items-center gap-1.5"><Icon name="flame" className="h-3.5 w-3.5 text-accent" />Streak</span>
+          <span className="display text-3xl sm:text-4xl">{ins.streak}</span>
+          <span className="text-xs text-muted sm:text-sm">week{ins.streak === 1 ? "" : "s"} in a row{postedThisWeek ? `, ${postedThisWeek} posted` : ""}</span>
+        </Link>
+        <Link href="/calendar" className="grid content-start gap-1 p-4 hover:bg-surface-2 sm:p-5">
+          <span className="tag">Scheduled</span>
+          <span className="display text-3xl sm:text-4xl">{thisWeek.length}<span className="font-sans text-base text-muted">/{brain.cadence}</span></span>
+          <span className="text-xs text-muted sm:text-sm">planned this week</span>
+        </Link>
+        <Link href="/ideas" className="grid content-start gap-1 p-4 hover:bg-surface-2 sm:p-5">
+          <span className="tag">Ideas</span>
+          <span className="display text-3xl sm:text-4xl">{ideas.length}</span>
+          <span className="text-xs text-muted sm:text-sm">{ideas.length ? "waiting for you" : "get this week's"}</span>
+        </Link>
       </section>}
 
       {!isNew && !recordedThisWeek && (
         <Link href="/studio" className="card lift flex items-center gap-4 border-accent/60 p-5">
-          <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-accent text-[#0b0b0d]"><Icon name="studio" /></span>
+          <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-accent text-[var(--on-accent)]"><Icon name="studio" /></span>
           <span className="flex-1">
             <span className="block font-semibold">Make this week&apos;s video (about 5 minutes)</span>
             <span className="block text-sm text-muted">Record yourself or add a clip from your phone. Pip adds captions and cuts it for every app.</span>

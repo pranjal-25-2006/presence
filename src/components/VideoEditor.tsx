@@ -120,7 +120,7 @@ export default function VideoEditor({ id, clip: openClip }: { id: string; clip?:
           <ol className="grid gap-2">
             {stages.map((s, i) => (
               <li key={s} className={`flex items-center gap-3 text-sm ${i < at ? "text-muted" : i === at ? "text-text" : "text-muted/60"}`}>
-                <span className={`grid h-5 w-5 place-items-center rounded-full border ${i < at ? "border-accent bg-accent text-[#0b0b0d]" : i === at ? "border-accent" : "border-line"}`}>{i < at ? <Icon name="check" className="h-3 w-3" /> : i === at ? <span className="rec !bg-accent" /> : null}</span>{s}
+                <span className={`grid h-5 w-5 place-items-center rounded-full border ${i < at ? "border-accent bg-accent text-[var(--on-accent)]" : i === at ? "border-accent" : "border-line"}`}>{i < at ? <Icon name="check" className="h-3 w-3" /> : i === at ? <span className="rec !bg-accent" /> : null}</span>{s}
               </li>
             ))}
           </ol>

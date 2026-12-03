@@ -3,8 +3,8 @@ import Link from "next/link";
 export function Logo({ href = "/home" }: { href?: string }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2 text-[1.15rem] font-semibold tracking-tight">
-      <span className="relative inline-grid h-6 w-6 place-items-center rounded-full border-2 border-accent" aria-hidden>
-        <span className="h-2 w-2 rounded-full bg-accent" />
+      <span className="relative inline-grid h-6 w-6 place-items-center rounded-[7px] bg-accent" aria-hidden>
+        <span className="h-2.5 w-2.5 rounded-full border-2 border-[var(--on-accent)]" />
       </span>
       presence
     </Link>
@@ -49,11 +49,10 @@ export function Icon({ name, className = "h-[18px] w-[18px]" }: { name: keyof ty
 /** A page's title, plus one plain sentence on what the page is for (`hint`). */
 export function PageHead({ kicker, title, hint, children }: { kicker?: string; title: React.ReactNode; hint?: string; children?: React.ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4" data-kicker={kicker}>
       <div>
-        {kicker && <p className="tag mb-3">{kicker}</p>}
-        <h1 className="display text-4xl sm:text-5xl">{title}</h1>
-        {hint && <p className="mt-3 max-w-xl text-muted">{hint}</p>}
+        <h1 className="display text-[2rem] sm:text-[2.6rem]">{title}</h1>
+        {hint && <p className="mt-2 max-w-xl text-[.95rem] text-muted">{hint}</p>}
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </div>
