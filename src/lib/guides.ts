@@ -30,7 +30,7 @@ export const GUIDES: Guide[] = [
   { id: "captions", match: /\b(captions?|subtitles?|transcript|misspel|wrong word|cut (a |some )?words?)\b/, href: "/videos", target: "transcript", tip: "Edit by text: click a word to cut it, or switch to Fix captions to correct a word.", needs: "video" },
   { id: "cover", match: /\b(cover|thumbnail)\b/, href: "/videos", target: "covers", tip: "Your cover in Reels, feed and YouTube shapes. Edit the title, then download.", needs: "video" },
   { id: "formats", match: /\b(formats?|aspect|9:16|4:5|16:9|square|vertical|landscape)\b/, href: "/videos", target: "formats", tip: "Switch between the formats here. Every edit applies to all of them.", needs: "video" },
-  { id: "plan", match: /\b(my plan|which plan|the plan|free plan|pro plan|billing|upgrade|subscription|pricing|price|pay|cancel)\b/, href: "/settings", target: "plan", tip: "Your plan and what's left this month." },
+  { id: "plan", match: /\b(my plan|which plan|the plan|free plan|pro plan|billing|upgrade|subscription|pricing|price|pay|cancel|credits?)\b/, href: "/settings", target: "plan", tip: "Your credits, what each thing costs, and the plans." },
   { id: "export-data", match: /\b(export|download)\b.{0,15}\b(my )?(data|everything|account)\b|\bdelete (my )?account\b/, href: "/settings", target: "your-data", tip: "Export everything as a file, or delete your account, here." },
   { id: "results", match: /\b(analytics|results|stats|views|followers|what('s| is) working|performance)\b/, href: "/analytics", target: "analytics", tip: "Results from your connected accounts, and what's working best." },
 ];

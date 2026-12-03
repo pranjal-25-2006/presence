@@ -5,7 +5,7 @@ import type { ChatMessage } from "@/db/schema";
 import { aiChatStream, aiEnabled } from "@/lib/ai";
 import { loadAttachments } from "@/lib/attachments";
 import { chatFiles, fileAction, routeOf, runPip } from "@/lib/pip";
-import { apiUser, bad, loadBrain, unauthorized } from "@/lib/server";
+import { apiUser, bad, LimitError, loadBrain, refundCredits, spendCredits, unauthorized } from "@/lib/server";
 
 export const maxDuration = 300;
 
@@ -58,13 +58,19 @@ export async function POST(req: Request) {
   }
 
   // a conversation: stream the answer, and save it once complete
+  let receipt: string;
+  try { receipt = await spendCredits(me.id, "chat", "chat"); }
+  catch (e) { if (e instanceof LimitError) return bad(e.message, 402); throw e; }
   const turns = history.map((m) => ({ role: m.role, content: m.content }));
   const source = aiChatStream(me.id, brain, turns, message, chatFiles(files));
   let text = "";
   const dec = new TextDecoder();
   const tee = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) { text += dec.decode(chunk, { stream: true }); controller.enqueue(chunk); },
-    async flush() { await save({ role: "assistant", content: text, at: now(), intent: "chat" }); },
+    async flush() {
+      if (!text.trim()) await refundCredits(receipt);
+      await save({ role: "assistant", content: text, at: now(), intent: "chat" });
+    },
   });
   return new Response(source.pipeThrough(tee), { headers: { ...headers, "X-Pip-Intent": "chat" } });
 }

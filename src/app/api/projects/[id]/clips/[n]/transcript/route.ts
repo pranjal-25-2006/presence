@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ENGINE, enginePython, readEdits, startEdit } from "@/lib/jobs";
-import { apiUser, bad, projectDir, unauthorized } from "@/lib/server";
+import { apiUser, bad, LimitError, projectDir, refundCredits, spendCredits, unauthorized } from "@/lib/server";
 
 const run = promisify(execFile);
 type Params = { params: Promise<{ id: string; n: string }> };
@@ -54,6 +54,11 @@ export async function POST(req: Request, { params }: Params) {
   }
   const start = Number(b.start_word), end = Number(b.end_word);
   if (!Number.isInteger(start) || !Number.isInteger(end) || end - start < 2) return bad("A clip needs at least a few words.");
-  await startEdit(id, num, `transcript:${JSON.stringify({ drop: ints(b.drop), keep: ints(b.keep), fix, start_word: start, end_word: end })}`);
+  let receipt: string;
+  try { receipt = await spendCredits(me.id, "reedit", "transcript"); }
+  catch (e) { if (e instanceof LimitError) return bad(e.message, 402); throw e; }
+  try {
+    await startEdit(id, num, `transcript:${JSON.stringify({ drop: ints(b.drop), keep: ints(b.keep), fix, start_word: start, end_word: end })}`);
+  } catch (e) { await refundCredits(receipt); throw e; }
   return Response.json({ ok: true });
 }

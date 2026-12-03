@@ -5,9 +5,9 @@ import * as THREE from "three";
 
 export type PipState = "idle" | "thinking" | "happy" | "wave" | "talk";
 
-const ACCENT = 0xff7a45;
-const BODY = 0x2e2c2a;
-const BODY_LIGHT = 0x3d3a37;
+const ACCENT = 0xd2f54c;
+const BODY = 0x2c2c31;
+const BODY_LIGHT = 0x3b3b42;
 const VISOR = 0x0b0b0e;
 const INK = 0x050506;
 

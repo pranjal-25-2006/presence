@@ -171,7 +171,7 @@ export default function ReelPost({ projectId, clip }: { projectId: string; clip:
           </div>
         ) : !s.canAutoPost ? (
           <div className="grid gap-2">
-            <p className="text-sm text-muted">Posting from Presence is on paid plans. <Link href="/settings" className="underline">Upgrade</Link>, or copy the caption and post it yourself.</p>
+            <p className="text-sm text-muted">Posting from Presence is on the Pro and Studio plans. <Link href="/settings" className="underline">Upgrade</Link>, or copy the caption and post it yourself.</p>
             <button className="btn btn-ghost" onClick={copy}><Icon name="copy" />{copied ? "Copied" : "Copy caption"}</button>
           </div>
         ) : !picking ? (

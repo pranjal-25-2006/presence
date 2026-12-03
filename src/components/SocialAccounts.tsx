@@ -48,7 +48,7 @@ export default function SocialAccounts({ onLoad }: { onLoad?: (s: Social) => voi
   const active = s.accounts.filter((a) => a.active);
   return (
     <div className="grid gap-4">
-      {!s.canAutoPost && <p className="note">You can connect accounts now. Posting from Presence and automatic results are on paid plans.</p>}
+      {!s.canAutoPost && <p className="note">You can connect accounts now. Posting from Presence and automatic results are on the Pro and Studio plans.</p>}
       {active.length > 0 && (
         <ul className="grid gap-2 sm:grid-cols-2">
           {active.map((a) => (

@@ -9,12 +9,26 @@ import { BrainData, IDEA_TYPES, isoWeek, lintDraft } from "@/lib/brain";
 import { POST_TIMES } from "@/lib/client";
 import { videoEdits, videoStartEdit } from "@/lib/video";
 import { canAutoPost, defaultTargets } from "@/lib/publish";
-import { Me, PlanId, saveBrain } from "@/lib/server";
+import { LimitError, Me, PlanId, refundCredits, saveBrain, spendCredits } from "@/lib/server";
+import type { CreditAction } from "@/lib/plans";
 import { templateIdeas } from "@/lib/templates";
 import { zernioEnabled } from "@/lib/zernio";
 
 export class ActionError extends Error {
   constructor(message: string, public status = 400) { super(message); }
+}
+
+/** Spends credits for an action, as an ActionError (402) when there aren't enough. */
+export async function charge(userId: string, action: CreditAction, detail = "") {
+  try { return await spendCredits(userId, action, detail); }
+  catch (e) { if (e instanceof LimitError) throw new ActionError(e.message, 402); throw e; }
+}
+
+/** Runs paid work: credits come back if it fails. */
+export async function paid<T>(userId: string, action: CreditAction, detail: string, work: () => Promise<T>): Promise<T> {
+  const receipt = await charge(userId, action, detail);
+  try { return await work(); }
+  catch (e) { await refundCredits(receipt); throw e; }
 }
 
 // ------------------------------------------------------------- ideas
@@ -30,7 +44,7 @@ export async function saveIdeas(userId: string, ideas: IdeaIn[], source: string)
   return rows;
 }
 
-export async function generateIdeas(me: Me, brain: BrainData, focus = "", extra = "", count = 12, onlyNew = false) {
+export async function generateIdeas(me: Me, brain: BrainData, focus = "", extra = "", count = 12, onlyNew = false, free = false) {
   if (!aiEnabled()) {
     if (!brain.pillars.length && !brain.opinions.length && !brain.wins.length && !brain.story) {
       throw new ActionError("Add a few topics, opinions or wins to your brand profile first: ideas are built from them.");
@@ -48,10 +62,12 @@ export async function generateIdeas(me: Me, brain: BrainData, focus = "", extra 
   }
   const recent = (await db.select({ t: schema.idea.title }).from(schema.idea).where(eq(schema.idea.userId, me.id))
     .orderBy(desc(schema.idea.createdAt)).limit(40)).map((r) => r.t);
-  const ideas = await aiIdeas(me.id, brain, focus ? Math.min(6, count) : count, [
+  const write = () => aiIdeas(me.id, brain, focus ? Math.min(6, count) : count, [
     focus ? `Focus every idea on: ${focus}` : "", extra,
     recent.length ? `Do not repeat these recent ideas:\n${recent.map((t) => `- ${t}`).join("\n")}` : "",
   ].filter(Boolean).join("\n"));
+  // the small daily set on paid plans is included; asking for a batch costs credits
+  const ideas = free ? await write() : await paid(me.id, "ideas", focus.slice(0, 80), write);
   return { ideas: await saveIdeas(me.id, ideas, "ai"), by: "ai" as const };
 }
 
@@ -80,7 +96,7 @@ export async function editDraft(me: Me, brain: BrainData, draftId: string, instr
   // carousels: edit the slides themselves when the instruction is about slides
   if (d.kind === "carousel" && /\b(slide|slides|cover|swipe|carousel)\b/i.test(ins)) {
     if (!aiEnabled()) throw new ActionError("Changing slides by describing it needs AI writing, which isn't switched on yet. You can still edit each slide's text directly.", 503);
-    const r = await aiCarouselEdit(me.id, brain, d.data.slides ?? [], ins);
+    const r = await paid(me.id, "rewrite", "slides", () => aiCarouselEdit(me.id, brain, d.data.slides ?? [], ins));
     const slides: Slide[] = r.slides.map((s) => ({ ...s, kicker: s.kicker ?? "" }));
     await db.update(schema.draft).set({ data: { ...data, slides }, updatedAt: new Date() }).where(eq(schema.draft.id, d.id));
     return { body: d.body, slides, note: "Updated the slides.", flags: data.flags ?? [] };
@@ -88,7 +104,7 @@ export async function editDraft(me: Me, brain: BrainData, draftId: string, instr
   let r = ruleEdit(d.body, ins);
   if (!r) {
     if (!aiEnabled()) throw new ActionError(`"${ins}" needs AI writing, which isn't switched on yet. Pip can still: remove hashtags, remove emoji, remove em dashes, add line breaks.`, 503);
-    r = await aiRewrite(me.id, brain, d.kind, d.body, ins);
+    r = await paid(me.id, "rewrite", d.kind, () => aiRewrite(me.id, brain, d.kind, d.body, ins));
   }
   const keep = (data.flags ?? []).filter((f) => f.startsWith("Confirm:"));
   data.flags = [...new Set([...keep, ...lintDraft(r.body, brain, await sourceOf(d))])];
@@ -119,7 +135,7 @@ export async function editVideo(me: Me, brain: BrainData, projectId: string, cli
       reply = r.reply;
     } catch { /* fall back to the rules */ }
   }
-  await videoStartEdit(projectId, clipNumber, commands);
+  await paid(me.id, "reedit", "chat", () => videoStartEdit(projectId, clipNumber, commands));
   return { commands, reply };
 }
 

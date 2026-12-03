@@ -4,10 +4,12 @@ import { useState } from "react";
 import { api } from "@/lib/client";
 import { authClient } from "@/lib/auth-client";
 
-export default function SettingsActions({ plan, plans, dev, email, avatarConsent }: { plan: string; plans: Record<string, string>; dev: boolean; email: string; avatarConsent: boolean }) {
+export default function SettingsActions({ plan, plans, dev, owner, email, avatarConsent }: { plan: string; plans: Record<string, string>; dev: boolean; owner: boolean; email: string; avatarConsent: boolean }) {
   const router = useRouter();
   const [confirm, setConfirm] = useState("");
   const [err, setErr] = useState("");
+  const [gift, setGift] = useState({ email: "", credits: "500" });
+  const [giftMsg, setGiftMsg] = useState("");
   return (
     <div className="grid gap-4">
       {dev && (
@@ -19,6 +21,25 @@ export default function SettingsActions({ plan, plans, dev, email, avatarConsent
             ))}
           </div>
         </div>
+      )}
+      {owner && (
+        <form className="grid gap-2" onSubmit={async (e) => {
+          e.preventDefault();
+          setGiftMsg("");
+          try {
+            const r = await api<{ left: number }>("/api/credits", { body: { email: gift.email || email, credits: Number(gift.credits) } });
+            setGiftMsg(`Done. ${gift.email || "You"} now ${gift.email ? "has" : "have"} ${r.left.toLocaleString("en-IN")} credits.`);
+            router.refresh();
+          } catch (x) { setGiftMsg((x as Error).message); }
+        }}>
+          <p className="tag">Give credits (only you see this)</p>
+          <div className="grid gap-2 sm:grid-cols-[1fr_7rem_auto]">
+            <input className="field" type="email" value={gift.email} onChange={(e) => setGift({ ...gift, email: e.target.value })} placeholder="their email (empty = you)" aria-label="Email" />
+            <input className="field" inputMode="numeric" value={gift.credits} onChange={(e) => setGift({ ...gift, credits: e.target.value })} aria-label="Credits" />
+            <button className="btn btn-accent" type="submit">Add credits</button>
+          </div>
+          {giftMsg && <p className="text-sm text-muted">{giftMsg}</p>}
+        </form>
       )}
       <div className="grid gap-2 border-t border-line pt-4">
         <p className="tag" data-pip="your-data">Your data</p>

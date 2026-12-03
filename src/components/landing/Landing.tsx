@@ -12,6 +12,7 @@ import { documentHtml, slideBody } from "@/lib/slides";
 import type { Slide } from "@/db/schema";
 import { useLandingMotion, useStepObserver, Words } from "./motion";
 import { TEMPLATES } from "@/lib/editTemplates";
+import { CREDIT_COST, CREDIT_LABEL, CREDIT_LIST, fmtInr, PLAN_IDS, PLANS } from "@/lib/plans";
 
 const STEPS: { state: PipState; tag: string; title: string; body: string; ask: string; icon: string }[] = [
   { state: "talk", tag: "01 · Brain", title: "Ten minutes, once.", body: "Pip interviews you: what you do, who you talk to, what you believe, the wins and the mistakes. Paste a few old posts and Pip learns how you write: sentence length, emoji, the words you'd never use.", ask: "I also talk about remote teams", icon: "solar:user-speak-rounded-linear" },
@@ -27,12 +28,7 @@ const DEMOS: { ask: string; reply: string; result: string[] }[] = [
   { ask: "post 3 times a week", reply: "I scheduled your 3 approved drafts for Mon, Wed and Fri mornings. They'll post themselves.", result: ["Mon 9:00 · LinkedIn post", "Wed 9:00 · Carousel", "Fri 12:00 · X thread"] },
 ];
 
-const PRICES = [
-  { name: "Free", price: "$0", note: "", items: ["5 text posts, 1 carousel, 1 video a month", "Brand Brain and voice profile", "Copy + download (no auto-post)", "Small watermark on videos"] },
-  { name: "Pro", price: "$29", note: "per month · ₹1,499 in India", items: ["Unlimited posts and carousels", "12 edited videos a month, every format", "Auto-posting and analytics", "Pip on every step"], featured: true },
-  { name: "Pro + Avatar", price: "$59", note: "per month · coming soon", items: ["Everything in Pro", "AI avatar of you, with recorded consent", "Always labelled as AI-generated"] },
-  { name: "Team", price: "$99", note: "per month", items: ["3 people", "Shared brand kits", "Draft → approve flow"] },
-];
+const PRICES = PLAN_IDS.map((id) => ({ id, ...PLANS[id] }));
 
 const FAQ = [
   ["Will it sound like AI?", "Pip writes from your own stories and past posts, blocks a list of AI clichés, and flags any number or claim you didn't give it so you can confirm it. Nothing posts until you approve it."],
@@ -260,17 +256,31 @@ export default function Landing() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PRICES.map((p) => (
-              <div key={p.name} className={`reveal-up card relative flex flex-col p-6 ${p.featured ? "price-featured" : ""}`}>
-                {p.featured && <span className="absolute -top-3 left-6 rounded-full bg-accent px-2.5 py-1 text-[.68rem] font-bold text-[var(--on-accent)]">Most picked</span>}
+              <div key={p.id} className={`reveal-up card relative flex flex-col p-6 ${p.featured ? "price-featured" : ""}`}>
+                {p.featured && <span className="absolute -top-3 left-6 rounded-full bg-accent px-2.5 py-1 text-[.68rem] font-bold text-[var(--on-accent)] ring-1 ring-[var(--ink)]">Most picked</span>}
                 <h3 className="font-semibold">{p.name}</h3>
-                <p className="display mt-4 text-6xl">{p.price}</p>
-                <p className="mt-1 min-h-5 text-xs text-muted">{p.note}</p>
+                <p className="text-xs text-muted">{p.blurb}</p>
+                <p className="display mt-4 text-5xl sm:text-6xl">{p.priceInr ? fmtInr(p.priceInr) : "₹0"}</p>
+                <p className="mt-1 text-xs text-muted">{p.priceInr ? "per month" : "forever"} · <b className="font-semibold text-[var(--ink)]">{p.credits.toLocaleString("en-IN")} credits</b> a month</p>
                 <ul className="mt-6 grid gap-2.5 text-sm">
-                  {p.items.map((x) => <li key={x} className="flex gap-2 text-muted"><Iconify icon="solar:check-circle-linear" className="mt-0.5 h-4 w-4 flex-none text-accent" />{x}</li>)}
+                  {p.items.slice(1).map((x) => <li key={x} className="flex gap-2 text-muted"><Iconify icon="solar:check-circle-linear" className="mt-0.5 h-4 w-4 flex-none text-accent" />{x}</li>)}
                 </ul>
-                <Link href="/signup" className={`btn mt-8 ${p.featured ? "btn-accent" : "btn-ghost"}`}>Start {p.name === "Free" ? "free" : "with " + p.name}</Link>
+                <Link href="/signup" className={`btn mt-8 ${p.featured ? "btn-accent" : "btn-ghost"}`}>{p.priceInr ? `Start with ${p.name}` : "Start free"}</Link>
               </div>
             ))}
+          </div>
+          <div className="reveal-up card mt-6 p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-semibold">How credits work</h3>
+              <p className="text-sm text-muted">Fresh credits every month. If something fails, you get them back.</p>
+            </div>
+            <ul className="mt-4 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              {CREDIT_LIST.map((a) => (
+                <li key={a} className="flex items-center justify-between gap-3 border-b border-[var(--paper-line)] pb-2">
+                  <span className="text-muted">{CREDIT_LABEL[a]}</span><span className="font-semibold tabular-nums">{CREDIT_COST[a]}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 

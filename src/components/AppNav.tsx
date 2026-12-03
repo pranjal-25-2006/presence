@@ -20,7 +20,15 @@ const MORE = [
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
-export default function AppNav({ email, plan }: { email: string; plan: string }) {
+function Credits({ n, className = "" }: { n: number; className?: string }) {
+  return (
+    <Link href="/settings" className={`credits ${n < 10 ? "credits-low" : ""} ${className}`} title="Credits left this month. Tap to see plans.">
+      <span aria-hidden className="credits-dot" />{n.toLocaleString("en-IN")}<span className="text-muted"> credits</span>
+    </Link>
+  );
+}
+
+export default function AppNav({ email, plan, credits }: { email: string; plan: string; credits: number }) {
   const path = usePathname();
   const router = useRouter();
   const active = (href: string) => path === href || path.startsWith(href + "/");
@@ -44,7 +52,8 @@ export default function AppNav({ email, plan }: { email: string; plan: string })
           <button className="nav-link mt-3 text-left" onClick={startTour}><Icon name="sparkle" />Show me around</button>
         </nav>
         <div className="mt-auto grid gap-2 px-2 text-xs text-muted">
-          <span className="chip w-fit">{plan}</span>
+          <Credits n={credits} className="w-fit" />
+          <span className="chip w-fit">{plan} plan</span>
           <span className="truncate" title={email}>{email}</span>
           <button className="w-fit text-left underline-offset-4 hover:text-text hover:underline"
             onClick={signOut}>
@@ -52,11 +61,16 @@ export default function AppNav({ email, plan }: { email: string; plan: string })
           </button>
         </div>
       </aside>
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-4 py-3 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-bg/85 px-4 py-2.5 backdrop-blur-md lg:hidden">
         <Logo />
+        <div className="flex items-center gap-2">
+        <Credits n={credits} />
         <details className="relative">
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm text-muted">More<span aria-hidden>▾</span></summary>
-          <div className="card absolute right-0 top-11 z-40 grid w-52 gap-1 p-2 shadow-xl">
+          <summary className="grid h-9 w-9 cursor-pointer list-none place-items-center rounded-full border border-line text-muted" aria-label="More">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+          </summary>
+          <div className="card absolute right-0 top-11 z-40 grid w-56 gap-1 p-2 shadow-2xl">
+            <p className="truncate px-3 pb-1 pt-1 text-xs text-muted">{email} · {plan}</p>
             {MORE.map((it) => (
               <Link key={it.href} href={it.href} className="nav-link" aria-current={active(it.href) ? "page" : undefined}
                 onClick={(e) => (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open")}>
@@ -67,12 +81,12 @@ export default function AppNav({ email, plan }: { email: string; plan: string })
             <button className="nav-link text-left" onClick={signOut}><Icon name="arrow" />Sign out</button>
           </div>
         </details>
+        </div>
       </header>
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Main">
+      <nav className="tabbar lg:hidden" aria-label="Main">
         {ITEMS.map((it) => (
-          <Link key={it.href} href={it.href} aria-current={active(it.href) ? "page" : undefined}
-            className={`grid place-items-center gap-1 py-2.5 text-[.72rem] ${active(it.href) ? "text-accent" : "text-muted"}`}>
-            <Icon name={it.icon} />{it.short}
+          <Link key={it.href} href={it.href} aria-current={active(it.href) ? "page" : undefined} className="tab">
+            <span className="tab-icon"><Icon name={it.icon} /></span>{it.short}
           </Link>
         ))}
       </nav>
