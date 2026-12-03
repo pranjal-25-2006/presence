@@ -10,8 +10,9 @@ export const COST_PER_CREDIT_INR = { worst: 0.35, typical: 0.25 };
 /** Zernio (auto-posting) charges per connected account per month, cheaper as the total grows. */
 export const ZERNIO_PER_ACCOUNT_INR = { first10: 6 * INR_PER_USD, upTo100: 3 * INR_PER_USD, over100: 1 * INR_PER_USD };
 
-/** Razorpay India: 2% on UPI and Indian cards, plus 18% GST on that fee. */
-export const PAYMENT_FEE = 0.02 * 1.18;
+/** Charging in US dollars makes card payments international: Razorpay takes up to 3%, plus 18% GST on that fee
+ *  (Xflow's Nov 2026 write-up of Razorpay's rates, not confirmed on Razorpay's own India page). Card currency markup not included. */
+export const PAYMENT_FEE = 0.03 * 1.18;
 
 /** Running the site, each month, once it is used commercially. */
 export const FIXED_MONTHLY_INR = [
@@ -20,7 +21,7 @@ export const FIXED_MONTHLY_INR = [
   { what: "Neon (database)", inr: 0, note: "free until it outgrows 1 GB" },
 ];
 
-export type PlanMoney = { id: PlanId; price: number; credits: number; aiWorst: number; aiTypical: number; posting: number; fee: number; profitWorst: number; profitTypical: number };
+export type PlanMoney = { id: PlanId; priceUsd: number; price: number; credits: number; aiWorst: number; aiTypical: number; posting: number; fee: number; profitWorst: number; profitTypical: number };
 
 /** Profit for one subscriber in a month. Worst: every credit spent on writing. Typical: 60% of credits used. */
 export function planMoney(zernioPerAccount = ZERNIO_PER_ACCOUNT_INR.upTo100): PlanMoney[] {
@@ -29,14 +30,20 @@ export function planMoney(zernioPerAccount = ZERNIO_PER_ACCOUNT_INR.upTo100): Pl
     const aiWorst = p.credits * COST_PER_CREDIT_INR.worst;
     const aiTypical = p.credits * 0.6 * COST_PER_CREDIT_INR.typical;
     const posting = p.accounts * zernioPerAccount;
-    const fee = p.priceInr * PAYMENT_FEE;
-    return { id, price: p.priceInr, credits: p.credits, aiWorst, aiTypical, posting, fee,
-      profitWorst: p.priceInr - aiWorst - posting - fee, profitTypical: p.priceInr - aiTypical - posting - fee };
+    const price = p.priceUsd * INR_PER_USD;
+    const fee = price * PAYMENT_FEE;
+    return { id, priceUsd: p.priceUsd, price, credits: p.credits, aiWorst, aiTypical, posting, fee,
+      profitWorst: price - aiWorst - posting - fee, profitTypical: price - aiTypical - posting - fee };
   });
 }
 
 export function topupMoney() {
-  return TOPUPS.map((t) => ({ ...t, profitWorst: t.priceInr - t.credits * COST_PER_CREDIT_INR.worst - t.priceInr * PAYMENT_FEE }));
+  return TOPUPS.map((t) => {
+    const price = t.priceUsd * INR_PER_USD;
+    const ai = t.credits * COST_PER_CREDIT_INR.worst;
+    const fee = price * PAYMENT_FEE;
+    return { ...t, price, ai, fee, profitWorst: price - ai - fee };
+  });
 }
 
 export const fixedMonthlyTotal = () => FIXED_MONTHLY_INR.reduce((s, f) => s + f.inr, 0);
