@@ -12,7 +12,7 @@ import { documentHtml, slideBody } from "@/lib/slides";
 import type { Slide } from "@/db/schema";
 import { useLandingMotion, useStepObserver, Words } from "./motion";
 import { TEMPLATES } from "@/lib/editTemplates";
-import { CREDIT_COST, CREDIT_LABEL, CREDIT_LIST, fmtInr, PLAN_IDS, PLANS } from "@/lib/plans";
+import { CREDIT_COST, CREDIT_LABEL, CREDIT_LIST, fmtUsd, PLAN_IDS, PLANS } from "@/lib/plans";
 
 const STEPS: { state: PipState; tag: string; title: string; body: string; ask: string; icon: string }[] = [
   { state: "talk", tag: "01 · Brain", title: "Ten minutes, once.", body: "Pip interviews you: what you do, who you talk to, what you believe, the wins and the mistakes. Paste a few old posts and Pip learns how you write: sentence length, emoji, the words you'd never use.", ask: "I also talk about remote teams", icon: "solar:user-speak-rounded-linear" },
@@ -260,12 +260,12 @@ export default function Landing() {
                 {p.featured && <span className="absolute -top-3 left-6 rounded-full bg-accent px-2.5 py-1 text-[.68rem] font-bold text-[var(--on-accent)] ring-1 ring-[var(--ink)]">Most picked</span>}
                 <h3 className="font-semibold">{p.name}</h3>
                 <p className="text-xs text-muted">{p.blurb}</p>
-                <p className="display mt-4 text-5xl sm:text-6xl">{p.priceInr ? fmtInr(p.priceInr) : "₹0"}</p>
-                <p className="mt-1 text-xs text-muted">{p.priceInr ? "per month" : "forever"} · <b className="font-semibold text-[var(--ink)]">{p.credits.toLocaleString("en-IN")} credits</b> a month</p>
+                <p className="display mt-4 text-5xl sm:text-6xl">{fmtUsd(p.priceUsd)}</p>
+                <p className="mt-1 text-xs text-muted">{p.priceUsd ? "per month" : "forever"} · <b className="font-semibold text-[var(--ink)]">{p.credits.toLocaleString("en-IN")} credits</b> a month</p>
                 <ul className="mt-6 grid gap-2.5 text-sm">
                   {p.items.slice(1).map((x) => <li key={x} className="flex gap-2 text-muted"><Iconify icon="solar:check-circle-linear" className="mt-0.5 h-4 w-4 flex-none text-accent" />{x}</li>)}
                 </ul>
-                <Link href="/signup" className={`btn mt-8 ${p.featured ? "btn-accent" : "btn-ghost"}`}>{p.priceInr ? `Start with ${p.name}` : "Start free"}</Link>
+                <Link href="/signup" className={`btn mt-8 ${p.featured ? "btn-accent" : "btn-ghost"}`}>{p.priceUsd ? `Start with ${p.name}` : "Start free"}</Link>
               </div>
             ))}
           </div>

@@ -7,7 +7,7 @@ import { emailEnabled } from "@/lib/email";
 import { enginePython } from "@/lib/jobs";
 import { publisherStatus } from "@/lib/publish";
 import { zernioEnabled } from "@/lib/zernio";
-import { CREDIT_COST, CREDIT_LABEL, CREDIT_LIST, fmtInr, PLAN_IDS, PLANS, TOPUPS } from "@/lib/plans";
+import { CREDIT_COST, CREDIT_LABEL, CREDIT_LIST, fmtInr, fmtUsd, PLAN_IDS, PLANS, TOPUPS } from "@/lib/plans";
 import { COST_PER_CREDIT_INR, FIXED_MONTHLY_INR, fixedMonthlyTotal, INR_PER_USD, planMoney, topupMoney, ZERNIO_PER_ACCOUNT_INR } from "@/lib/economics";
 import { creditBalance, isOwner, loadBrain, monthUsage, requireUser, siteMonth } from "@/lib/server";
 
@@ -82,7 +82,7 @@ export default async function Settings() {
                   <p className="font-semibold">{p.name}</p>
                   <p className="text-xs text-muted">{p.blurb}</p>
                 </div>
-                <p><span className="display text-3xl">{p.priceInr ? fmtInr(p.priceInr) : "Free"}</span>{p.priceInr > 0 && <span className="text-sm text-muted"> / month</span>}</p>
+                <p><span className="display text-3xl">{p.priceUsd ? fmtUsd(p.priceUsd) : "Free"}</span>{p.priceUsd > 0 && <span className="text-sm text-muted"> / month</span>}</p>
                 <ul className="grid gap-1.5 text-sm text-muted">
                   {p.items.map((t) => <li key={t} className="flex gap-2"><span className="text-accent">✓</span>{t}</li>)}
                 </ul>
@@ -91,7 +91,7 @@ export default async function Settings() {
           })}
         </div>
         <div className="note mt-3 flex flex-wrap items-center justify-between gap-2">
-          <span>Need a few more? Extra credits that never expire: {TOPUPS.map((t) => `${t.credits.toLocaleString("en-IN")} for ${fmtInr(t.priceInr)}`).join(", ")}.</span>
+          <span>Need a few more? Extra credits that never expire: {TOPUPS.map((t) => `${t.credits.toLocaleString("en-IN")} for ${fmtUsd(t.priceUsd)}`).join(", ")}.</span>
           {!owner && <span className="text-text">Paid plans open soon.</span>}
         </div>
       </section>
@@ -105,14 +105,14 @@ export default async function Settings() {
       {owner && site && <>
       <section className="card mt-6 p-5">
         <p className="tag mb-1">Money per plan (only you see this)</p>
-        <p className="mb-4 text-sm text-muted">One subscriber for one month. Worst case: every credit spent on AI writing. Typical: 60% of credits used. Posting assumes {r0(ZERNIO_PER_ACCOUNT_INR.upTo100)} per connected account (Zernio, 11 to 100 accounts).</p>
+        <p className="mb-4 text-sm text-muted">One subscriber for one month. Worst case: every credit spent on AI writing. Typical: 60% of credits used. Posting assumes {r0(ZERNIO_PER_ACCOUNT_INR.upTo100)} per connected account (Zernio, 11 to 100 accounts). Prices are in dollars, counted at ₹{INR_PER_USD} a dollar, with the fee for international cards; everything else is in rupees.</p>
         <div className="-mx-5 overflow-x-auto px-5">
           <table className="w-full min-w-[34rem] text-sm">
             <thead><tr className="text-left text-muted"><th className="py-1 font-normal">Plan</th><th className="font-normal">Price</th><th className="font-normal">AI cost (worst)</th><th className="font-normal">Posting</th><th className="font-normal">Fee</th><th className="text-right font-normal">Profit worst</th><th className="text-right font-normal">Typical</th></tr></thead>
             <tbody>
               {planMoney().map((m) => (
                 <tr key={m.id} className="border-t border-line">
-                  <td className="py-1.5">{PLANS[m.id].name}</td><td className="tabular-nums">{r0(m.price)}</td><td className="tabular-nums">{r0(m.aiWorst)}</td>
+                  <td className="py-1.5">{PLANS[m.id].name}</td><td className="tabular-nums">{m.priceUsd ? `${fmtUsd(m.priceUsd)} (${r0(m.price)})` : "Free"}</td><td className="tabular-nums">{r0(m.aiWorst)}</td>
                   <td className="tabular-nums">{r0(m.posting)}</td><td className="tabular-nums">{r0(m.fee)}</td>
                   <td className={`text-right tabular-nums ${m.profitWorst < 0 ? "text-danger" : ""}`}>{r0(m.profitWorst)}</td>
                   <td className="text-right tabular-nums">{r0(m.profitTypical)}</td>
@@ -120,7 +120,7 @@ export default async function Settings() {
               ))}
               {topupMoney().map((t) => (
                 <tr key={t.credits} className="border-t border-line text-muted">
-                  <td className="py-1.5">{t.credits} extra credits</td><td className="tabular-nums">{r0(t.priceInr)}</td><td className="tabular-nums">{r0(t.credits * COST_PER_CREDIT_INR.worst)}</td><td>–</td><td className="tabular-nums">{r0(t.priceInr * 0.0236)}</td>
+                  <td className="py-1.5">{t.credits} extra credits</td><td className="tabular-nums">{fmtUsd(t.priceUsd)} ({r0(t.price)})</td><td className="tabular-nums">{r0(t.ai)}</td><td>–</td><td className="tabular-nums">{r0(t.fee)}</td>
                   <td className="text-right tabular-nums">{r0(t.profitWorst)}</td><td />
                 </tr>
               ))}

@@ -14,7 +14,7 @@ export function normalizePlan(p: string | null | undefined): PlanId {
 
 export type Plan = {
   name: string;
-  priceInr: number;        // per month
+  priceUsd: number;        // per month, in US dollars
   credits: number;         // fresh every month; unused monthly credits don't roll over
   accounts: number;        // social accounts that can post automatically (0 = copy and post by hand)
   watermark: boolean;      // small watermark on videos
@@ -25,22 +25,22 @@ export type Plan = {
 
 export const PLANS: Record<PlanId, Plan> = {
   free: {
-    name: "Free", priceInr: 0, credits: 60, accounts: 0, watermark: true,
+    name: "Free", priceUsd: 0, credits: 60, accounts: 0, watermark: true,
     blurb: "Try every tool",
     items: ["60 credits every month", "About 7 posts, or 1 video and 4 posts", "Copy and post by hand", "Small watermark on videos"],
   },
   starter: {
-    name: "Starter", priceInr: 499, credits: 500, accounts: 0, watermark: false,
+    name: "Starter", priceUsd: 15, credits: 500, accounts: 0, watermark: false,
     blurb: "Post every day",
     items: ["500 credits every month", "About 60 posts, or 20 videos", "Copy and post by hand", "No watermark"],
   },
   pro: {
-    name: "Pro", priceInr: 1499, credits: 1500, accounts: 2, watermark: false, featured: true,
+    name: "Pro", priceUsd: 29, credits: 1500, accounts: 2, watermark: false, featured: true,
     blurb: "For a real personal brand",
     items: ["1,500 credits every month", "About 180 posts, or 60 videos", "Auto-post to 2 accounts", "Long video into clips"],
   },
   studio: {
-    name: "Studio", priceInr: 3999, credits: 4000, accounts: 5, watermark: false,
+    name: "Studio", priceUsd: 49, credits: 4000, accounts: 5, watermark: false,
     blurb: "For agencies and heavy creators",
     items: ["4,000 credits every month", "About 500 posts, or 160 videos", "Auto-post to 5 accounts", "First to get new features"],
   },
@@ -77,10 +77,12 @@ export const CREDIT_LABEL: Record<CreditAction, string> = {
 /** Shown in this order in price lists. post_basic is an internal fallback, not listed. */
 export const CREDIT_LIST: CreditAction[] = ["post", "carousel", "ideas", "chat", "rewrite", "quote", "video", "clips", "reedit", "publish"];
 
-/** Extra credits to buy once payments are switched on. They never expire. */
+/** Extra credits to buy once payments are switched on. They never expire.
+ *  About 3 cents a credit, like Starter, so a plan stays the better deal. */
 export const TOPUPS = [
-  { credits: 300, priceInr: 299 },
-  { credits: 1000, priceInr: 899 },
+  { credits: 300, priceUsd: 9 },
+  { credits: 1000, priceUsd: 25 },
 ];
 
 export const fmtInr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+export const fmtUsd = (n: number) => `$${n.toLocaleString("en-US")}`;
