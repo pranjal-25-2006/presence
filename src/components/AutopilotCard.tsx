@@ -50,7 +50,7 @@ export default function AutopilotCard() {
         </div>
         <button role="switch" aria-checked={on} aria-label="Weekly autopilot" disabled={!!busy} onClick={() => act(on ? "off" : "on")}
           className={`relative h-7 w-12 flex-none rounded-full border transition ${on ? "border-accent bg-accent" : "border-line bg-surface-2"}`}>
-          <span className={`absolute top-0.5 h-5 w-5 rounded-full transition-all ${on ? "left-[1.45rem] bg-[#0b0b0d]" : "left-0.5 bg-muted"}`} />
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full transition-all ${on ? "left-[1.45rem] bg-[var(--on-accent)]" : "left-0.5 bg-muted"}`} />
         </button>
       </div>
 

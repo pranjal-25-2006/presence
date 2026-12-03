@@ -154,3 +154,11 @@ Also done: privacy / terms / refunds drafts (need a lawyer), account export (JSO
 - **Find a moment**: search box on My videos. Searches what was said (work/words.json) across every finished video and opens the right clip. Keyword match with simple word endings (hire/hiring), not AI. Route: /api/projects/search (runs on the video worker, where the files are). Test: `npx tsx scripts/test-moments.mts`.
 - **Share for review**: "Make a review link" on a video page. Anyone with the link watches at /review/<token> and pins notes to moments, no account. The owner sees them on the video page, ticks them off, and can turn the link off. New table review_comment and column project.review_token, created automatically on start (additive).
 - Skipped for now: caption translation (needs AI on the worker), Premiere/DaVinci XML export, web B-roll (needs a stock API key), voice cloning (needs a provider account), background removal and a full timeline.
+
+## Redesign: less "made by AI" (added 2026-12-03)
+Research: the common tells of AI-made apps are neon or purple accents with glows, gradient panels, all-caps headlines with one italic serif word, tiny mono uppercase labels, three equal cards in a row, and shadows everywhere.
+- Colours: warm near-black and paper-white instead of cool graphite; one accent, ember orange (#ff7a45), used for the main action, the current place and progress. Pip's lime parts recoloured to match (public/pip/*.png, pipModel.ts).
+- Type: one family (Instrument Sans) in sentence case with tight tracking for titles; Anton and Instrument Serif are no longer loaded by the app (carousel and cover brand kits still use them). The old italic accent words now read as plain words.
+- Labels: section labels are plain small text, not spaced-out mono capitals. Page titles dropped the repeated kicker.
+- Surfaces: flat panels with borders, no gradients, glows or big shadows; squarer buttons (10px) and cards (12px); hover changes the border, nothing jumps.
+- Home: the three stat cards are one compact row.

@@ -72,7 +72,7 @@ function Orbit() {
     <div ref={ref} className="orbit" aria-hidden>
       <div className="orbit-card oc-1"><p className="tag !text-[.58rem]">LinkedIn post</p><p className="mt-1.5 text-[.78rem] font-semibold leading-snug">I hired too fast in year one. Here&apos;s what I do now.</p><div className="mt-2 grid gap-1">{[92, 80, 86, 60].map((w, i) => <i key={i} className="block h-1 rounded bg-white/10" style={{ width: `${w}%` }} />)}</div></div>
       <div className="orbit-card oc-2 oc-accent"><p className="font-mono text-[.55rem] tracking-[.16em] opacity-70">CAROUSEL · 1/7</p><p className="display mt-1.5 text-[1.35rem] leading-[.95]">5 hiring mistakes</p><p className="mt-2 text-[.6rem] font-semibold opacity-70">Swipe →</p></div>
-      <div className="orbit-card oc-3"><p className="tag !text-[.58rem]">Video · 9:16</p><div className="mt-2 grid aspect-[9/12] place-items-end rounded-lg bg-[linear-gradient(160deg,#2b2f3a,#121216)] p-1.5"><p className="display w-full text-center text-[.8rem]">HIRE <span className="text-accent">SLOW</span></p></div><p className="mt-1.5 w-fit rounded bg-accent px-1 text-[.55rem] font-bold text-[#0b0b0d]">Your Name · Founder</p></div>
+      <div className="orbit-card oc-3"><p className="tag !text-[.58rem]">Video · 9:16</p><div className="mt-2 grid aspect-[9/12] place-items-end rounded-lg bg-surface-2 p-1.5"><p className="display w-full text-center text-[.8rem]">HIRE <span className="text-accent">SLOW</span></p></div><p className="mt-1.5 w-fit rounded bg-accent px-1 text-[.55rem] font-bold text-[var(--on-accent)]">Your Name · Founder</p></div>
       <div className="orbit-card oc-4"><p className="serif text-3xl leading-none text-accent">“</p><p className="serif text-[.95rem] leading-tight">The best hire is the one you were scared to wait for.</p></div>
     </div>
   );
@@ -134,7 +134,7 @@ export default function Landing() {
 
   return (
     <div className="landing overflow-x-clip">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-[#0b0b0d]">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-[var(--on-accent)]">Skip to content</a>
       <header className="fixed inset-x-0 top-0 z-40 border-b border-transparent bg-bg/70 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-8">
           <Logo href="/" />
@@ -261,7 +261,7 @@ export default function Landing() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PRICES.map((p) => (
               <div key={p.name} className={`reveal-up card relative flex flex-col p-6 ${p.featured ? "price-featured" : ""}`}>
-                {p.featured && <span className="absolute -top-3 left-6 rounded-full bg-accent px-2.5 py-1 text-[.68rem] font-bold text-[#0b0b0d]">Most picked</span>}
+                {p.featured && <span className="absolute -top-3 left-6 rounded-full bg-accent px-2.5 py-1 text-[.68rem] font-bold text-[var(--on-accent)]">Most picked</span>}
                 <h3 className="font-semibold">{p.name}</h3>
                 <p className="display mt-4 text-6xl">{p.price}</p>
                 <p className="mt-1 min-h-5 text-xs text-muted">{p.note}</p>
